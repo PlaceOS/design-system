@@ -1,0 +1,159 @@
+<section class="workspace" aria-labelledby="searches">
+    <header class="bar row spread wrap">
+        <h2 id="searches" class="row">
+            <app-icon>search</app-icon>Room searches
+        </h2>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset sample
+        </button>
+    </header>
+    <div class="lists">
+        <section aria-labelledby="saved">
+            <h3 class="row" id="saved" #saved_heading tabindex="-1">
+                Saved <span class="count">{{ saved().length }}</span>
+            </h3>
+            @for (item of saved(); track item.name) {
+                <article
+                    class="row"
+                    #saved_row
+                    tabindex="-1"
+                    [attr.aria-label]="item.name"
+                >
+                    <app-icon class="badge-icon">{{ item.icon }}</app-icon>
+                    <div class="details">
+                        <h4>{{ item.name }}</h4>
+                        <p>{{ item.filters }}</p>
+                    </div>
+                    <button
+                        btn
+                        class="quiet"
+                        [attr.aria-label]="'Delete ' + item.name"
+                        (click)="remove(item, saved_heading)"
+                    >
+                        <app-icon>delete</app-icon>Delete
+                    </button>
+                </article>
+            } @empty {
+                <div class="empty">
+                    <app-icon>search</app-icon>
+                    <h4>No saved searches</h4>
+                    @if (deleted().length) {
+                        <p>Restore a search from Recently deleted.</p>
+                    } @else {
+                        <p>Reset the sample to start again.</p>
+                    }
+                </div>
+            }
+        </section>
+        <section aria-labelledby="deleted">
+            <h3 class="row" id="deleted" #deleted_heading tabindex="-1">
+                Recently deleted
+                <span class="count">{{ deleted().length }}</span>
+            </h3>
+            @for (item of deleted(); track item.name) {
+                @let left = item.expires - day();
+                <article class="row removed">
+                    <div class="details">
+                        <div class="row wrap">
+                            <h4>{{ item.name }}</h4>
+                            <span class="deadline" [class.soon]="left <= 3">
+                                {{ left }}
+                                {{ left === 1 ? 'day' : 'days' }} left
+                            </span>
+                        </div>
+                        <p>Expires {{ date(item.expires) }}</p>
+                    </div>
+                    <div class="row actions">
+                        <button
+                            btn
+                            [attr.aria-label]="'Restore ' + item.name"
+                            (click)="restore(item)"
+                        >
+                            <app-icon>restore_from_trash</app-icon>Restore
+                        </button>
+                        <button
+                            btn
+                            #trigger
+                            class="quiet square destructive"
+                            [attr.aria-label]="
+                                'Permanently delete ' + item.name
+                            "
+                            title="Delete permanently"
+                            (click)="
+                                permanentlyDelete(
+                                    item,
+                                    trigger,
+                                    deleted_heading
+                                )
+                            "
+                        >
+                            <app-icon>delete_forever</app-icon>
+                        </button>
+                    </div>
+                </article>
+            } @empty {
+                <div class="empty">
+                    <app-icon>restore_from_trash</app-icon>
+                    <h4>No deleted searches</h4>
+                    <p>
+                        Searches you delete stay here for
+                        {{ window_days }} days.
+                    </p>
+                </div>
+            }
+        </section>
+    </div>
+    <footer class="row spread wrap">
+        <div class="row">
+            <app-icon>schedule</app-icon>
+            <div>
+                <h3>Sample date · {{ date(day()) }}</h3>
+                <p>Deleted searches expire after {{ window_days }} days.</p>
+            </div>
+        </div>
+        @if (next()) {
+            <button btn (click)="advance(deleted_heading)">
+                Jump to next expiry
+                <app-icon>chevron_right</app-icon>
+            </button>
+        }
+    </footer>
+    <div role="status">
+        @if (outcome()) {
+            <div class="inline-alert">
+                <app-icon class="alert-icon">info</app-icon>
+                <span class="alert-message">{{ outcome() }}</span>
+            </div>
+        }
+    </div>
+</section>
+<section class="workspace pattern-guide" aria-labelledby="recovery-rules">
+    <h2 id="recovery-rules">Recovery patterns</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>history</app-icon>Offer Undo</h3>
+            <p>
+                Name the item in the toast. Offer a single action to reverse the
+                change without a confirmation.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>restore_from_trash</app-icon>Show the deadline
+            </h3>
+            <p>
+                Keep Restore available after the toast closes. Show the expiry
+                date and bring back the original settings.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>warning</app-icon>Confirm permanent deletion
+            </h3>
+            <p>
+                Name the item and explain what will be lost. Focus the safe
+                choice first.
+            </p>
+        </div>
+    </div>
+</section>

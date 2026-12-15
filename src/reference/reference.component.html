@@ -1,0 +1,535 @@
+<app-toast-outlet />
+<a
+    class="skip-link"
+    href="#main-content"
+    (click)="$event.preventDefault(); focusContent()"
+    >Skip to main content</a
+>
+<header class="masthead row spread" data-density="standard">
+    <div class="row brand">
+        <button
+            #nav_button
+            btn
+            class="quiet square mobile-nav"
+            aria-label="Navigation"
+            [attr.aria-expanded]="open_nav()"
+            aria-controls="navigation"
+            (click)="toggleNav()"
+        >
+            <app-icon>{{ open_nav() ? 'close' : 'menu' }}</app-icon>
+        </button>
+        <a
+            href="#playground"
+            aria-label="PlaceOS playground"
+            (click)="open_nav.set(false)"
+            ><img src="logo.svg" alt="PlaceOS" width="106" height="31"
+        /></a>
+        <span>Design system</span>
+    </div>
+    <div class="row toolbar">
+        @if (page().id !== 'jobs' && exports.jobs().length) {
+            <a class="job-link row" href="#jobs" [title]="exports.summary()">
+                <app-icon>{{ exports.icon() }}</app-icon>
+                <span class="visually-hidden">View background </span>
+                <span class="job-label">Jobs</span>
+                <strong>{{ exports.jobs().length }}</strong>
+                <span class="visually-hidden">
+                    total. {{ exports.summary() }}</span
+                >
+            </a>
+        }
+        <button
+            class="launch-search"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Meta+k Control+k"
+            (click)="openSearch()"
+        >
+            <app-icon>search</app-icon
+            ><span class="visually-hidden">Open global </span
+            ><span class="search-label">Search</span
+            ><kbd aria-hidden="true">{{ shortcut_label }}</kbd>
+        </button>
+        <div
+            class="segments"
+            data-density="compact"
+            role="group"
+            aria-label="Control size"
+            [style.--index]="density()"
+            [style.--count]="sizes.length"
+        >
+            @for (size of sizes; track size.name) {
+                <button
+                    [attr.aria-pressed]="density() === $index"
+                    (click)="density.set($index)"
+                >
+                    {{ size.name }}
+                </button>
+            }
+        </div>
+        <button
+            btn
+            class="square"
+            aria-label="Dark mode"
+            title="Dark mode"
+            [attr.aria-pressed]="dark()"
+            (click)="dark.set(!dark())"
+        >
+            <app-icon>dark_mode</app-icon>
+        </button>
+    </div>
+</header>
+<div class="layout">
+    <nav
+        id="navigation"
+        class="reference-nav nav-links"
+        aria-label="Design system"
+        [class.expanded]="open_nav()"
+        data-density="standard"
+    >
+        @for (item of pages; track item.id) {
+            @if ('group' in item) {
+                <h2>{{ item.group }}</h2>
+            }
+            <a
+                [href]="'#' + item.id"
+                (click)="page() === item ? focusContent() : open_nav.set(false)"
+                [attr.aria-current]="page() === item ? 'page' : null"
+            >
+                <app-icon>{{ item.icon }}</app-icon
+                >{{ item.title }}
+            </a>
+        }
+    </nav>
+    <main
+        #content
+        id="main-content"
+        aria-labelledby="page-title"
+        tabindex="-1"
+        (focusin)="open_nav.set(false)"
+    >
+        <div class="intro">
+            <div class="row wrap spread">
+                <h1 id="page-title">{{ page().title }}</h1>
+                @if (page().id === 'colours') {
+                    <button
+                        btn
+                        class="primary"
+                        (click)="downloadStyles('tokens')"
+                    >
+                        <app-icon>download</app-icon>Export tokens
+                    </button>
+                } @else if (page().id === 'search') {
+                    <button btn class="primary" (click)="openSearch()">
+                        <app-icon>search</app-icon>Open palette
+                    </button>
+                } @else if (page().id === 'feedback') {
+                    <button btn (click)="downloadStyles('messages')">
+                        <app-icon>download</app-icon>Export CSS
+                    </button>
+                }
+            </div>
+            <p>{{ page().intro }}</p>
+        </div>
+        @switch (page().id) {
+            @case ('playground') {
+                <div class="workspace">
+                    <div data-density="standard" class="bar row spread">
+                        <h2 class="row">
+                            <app-icon>visibility</app-icon>Live preview
+                        </h2>
+                        <div class="row">
+                            <button btn class="quiet" (click)="editor.reset()">
+                                <app-icon>refresh</app-icon>Reset
+                            </button>
+                            <button btn (click)="editor.open()">
+                                <app-icon>open_in_browser</app-icon>Open dialog
+                            </button>
+                        </div>
+                    </div>
+                    <div class="stage"><app-room-editor #editor /></div>
+                </div>
+                <div class="specs">
+                    <a href="#sizing"
+                        ><app-icon>border_bottom</app-icon
+                        ><span>{{ sizes[density()].name }} controls</span
+                        ><span class="size-value"></span
+                    ></a>
+                    <a href="#elevation"
+                        ><app-icon>layers</app-icon>Raised buttons
+                        <code>2–3 px</code></a
+                    >
+                    <a href="#colours"
+                        ><span class="swatch-dot"></span>Primary colour
+                        <app-icon>chevron_right</app-icon></a
+                    >
+                </div>
+            }
+            @case ('colours') {
+                <app-palette
+                    [dark]="dark()"
+                    [overrides]="overrides()"
+                    (paletteChange)="changePalette($event)"
+                />
+            }
+            @case ('accessibility') {
+                <app-accessibility [dark]="dark()" />
+            }
+            @case ('localisation') {
+                <app-localisation />
+            }
+            @case ('content') {
+                <app-content />
+            }
+            @case ('typography') {
+                <div class="sheet specimens">
+                    @for (style of type_styles; track style[0]) {
+                        <div class="rule">
+                            <div>
+                                <strong>{{ style[0] }}</strong>
+                                <p>{{ style[1] }}</p>
+                            </div>
+                            <div [attr.data-type]="style[0]">
+                                {{ style[2] }}
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            @case ('sizing') {
+                <div class="sheet specimens">
+                    @for (size of sizes; track size.name) {
+                        <div
+                            [attr.data-density]="size.name.toLowerCase()"
+                            class="rule"
+                        >
+                            <div>
+                                <h2>{{ size.name }}</h2>
+                                <p>{{ size.use }}</p>
+                            </div>
+                            <div class="row wrap">
+                                <button
+                                    btn
+                                    class="primary"
+                                    (click)="density.set($index)"
+                                >
+                                    <app-icon>{{
+                                        density() === $index ? 'check' : 'add'
+                                    }}</app-icon
+                                    >{{ size.name }}
+                                </button>
+                                <code class="size-value metrics"></code>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <h2>Spacing</h2>
+                <div class="sheet">
+                    @for (n of [1, 2, 3, 4, 5, 6, 8, 10, 12, 16]; track n) {
+                        <div class="rule row">
+                            <code>{{ n * 4 }} px</code
+                            ><span
+                                class="measure"
+                                [style.width]="'calc(var(--space) * ' + n + ')'"
+                            ></span>
+                        </div>
+                    }
+                </div>
+            }
+            @case ('elevation') {
+                <div class="elevations">
+                    @for (level of elevations; track level[0]) {
+                        <div class="sheet">
+                            <span
+                                class="example-surface"
+                                [attr.data-level]="level[0]"
+                                [style.box-shadow]="
+                                    'var(--shadow-' +
+                                    level[0].toLowerCase() +
+                                    ')'
+                                "
+                            ></span>
+                            <h2>{{ level[0] }}</h2>
+                            <p>{{ level[1] }}</p>
+                            <code>{{ level[2] }}</code>
+                        </div>
+                    }
+                </div>
+                <div class="sheet">
+                    <div class="row spread wrap">
+                        <h2>Motion</h2>
+                        <div class="row wrap">
+                            <button btn [cdkMenuTriggerFor]="commands">
+                                Actions<app-icon>expand_more</app-icon>
+                            </button>
+                            <button
+                                btn
+                                class="primary"
+                                (click)="motion_editor.open()"
+                            >
+                                Open dialog
+                            </button>
+                        </div>
+                    </div>
+                    <p>Reduced motion removes movement and scaling.</p>
+                    @for (row of motion; track row[0]) {
+                        <div class="rule motion">
+                            <strong>{{ row[0] }}</strong
+                            ><code>{{ row[1] }}</code
+                            ><span>{{ row[2] }}</span>
+                        </div>
+                    }
+                    <output>{{ action() }}</output>
+                </div>
+                <app-room-editor #motion_editor [inline]="false" />
+            }
+            @case ('icons') {
+                <div class="row wrap spread">
+                    <label class="search"
+                        ><app-icon>search</app-icon
+                        ><input
+                            type="search"
+                            placeholder="Find an icon"
+                            aria-label="Find an icon"
+                            maxlength="48"
+                            #search
+                            [value]="query()"
+                            (input)="query.set(search.value)"
+                    /></label>
+                    <code class="row"
+                        ><app-icon>{{ selected_icon() }}</app-icon
+                        >{{ selected_icon() }}</code
+                    >
+                </div>
+                <div class="icon-grid">
+                    @for (icon of icons(); track icon) {
+                        <button
+                            [attr.aria-pressed]="icon === selected_icon()"
+                            (click)="selected_icon.set(icon)"
+                        >
+                            <app-icon>{{ icon }}</app-icon
+                            ><span>{{ icon }}</span>
+                        </button>
+                    } @empty {
+                        <p>No matching icons.</p>
+                    }
+                </div>
+            }
+            @case ('buttons') {
+                <div class="sheet specimens">
+                    @for (
+                        example of [
+                            [
+                                'Primary',
+                                'Use for the main action.',
+                                'primary',
+                                'Save changes',
+                            ],
+                            [
+                                'Secondary',
+                                'Use for an alternative action.',
+                                '',
+                                'Cancel',
+                            ],
+                            [
+                                'Quiet',
+                                'Use for a low priority action.',
+                                'quiet',
+                                'View details',
+                            ],
+                            [
+                                'Destructive',
+                                'Use a quiet action to start deletion.',
+                                'quiet destructive',
+                                'Delete room',
+                            ],
+                            [
+                                'Confirmation',
+                                'Use red to confirm deletion.',
+                                'danger',
+                                'Delete room',
+                            ],
+                        ];
+                        track example[0]
+                    ) {
+                        <div class="rule">
+                            <div>
+                                <h2>{{ example[0] }}</h2>
+                                <p>{{ example[1] }}</p>
+                            </div>
+                            <div class="row wrap">
+                                <button
+                                    btn
+                                    [class]="example[2]"
+                                    (click)="
+                                        action.set(
+                                            example[0] + ' button pressed'
+                                        )
+                                    "
+                                >
+                                    {{ example[3] }}
+                                </button>
+                                <button btn [class]="example[2]" disabled>
+                                    {{ example[3] }}
+                                </button>
+                            </div>
+                        </div>
+                    }
+                    <div class="rule">
+                        <div>
+                            <h2>Action menu</h2>
+                            <p>Press to select a command.</p>
+                        </div>
+                        <div>
+                            <button btn [cdkMenuTriggerFor]="commands">
+                                Actions<app-icon>expand_more</app-icon>
+                            </button>
+                        </div>
+                    </div>
+                    <output aria-live="polite">{{ action() }}</output>
+                </div>
+            }
+            @case ('scheduling') {
+                <app-scheduling />
+            }
+            @case ('date-time') {
+                <app-date-time />
+            }
+            @case ('search') {
+                <app-discovery
+                    [items]="search_items()"
+                    [recent]="recent()"
+                    (choose)="choose($event)"
+                    (clear)="recent.set([])"
+                />
+            }
+            @case ('locations') {
+                <app-locations />
+            }
+            @case ('room-controls') {
+                <app-room-controls />
+            }
+            @case ('kiosks') {
+                <app-kiosks />
+            }
+            @case ('mobile') {
+                <app-mobile />
+            }
+            @case ('navigation') {
+                <app-navigation [destination]="path()[1] || 'banksia'" />
+            }
+            @case ('connectivity') {
+                <app-connectivity />
+            }
+            @case ('collaboration') {
+                <app-collaboration />
+            }
+            @case ('jobs') {
+                <app-background-jobs />
+            }
+            @case ('empty-states') {
+                <app-empty-states />
+            }
+            @case ('recovery') {
+                <app-recovery />
+            }
+            @case ('feedback') {
+                <app-feedback />
+            }
+            @case ('overlays') {
+                <app-overlays />
+            }
+            @case ('dashboards') {
+                <app-data-visualisation [dashboard]="true" />
+            }
+            @case ('data-visualisation') {
+                <app-data-visualisation />
+            }
+            @case ('views') {
+                <app-saved-views />
+            }
+            @case ('tables') {
+                <app-room-table [room_filter]="room_filter()" />
+            }
+            @case ('settings') {
+                <app-settings />
+            }
+            @case ('notifications') {
+                <app-notifications />
+            }
+            @case ('approvals') {
+                <app-approvals />
+            }
+            @case ('activity') {
+                <app-activity />
+            }
+            @case ('people') {
+                <app-people />
+            }
+            @case ('imports') {
+                <app-bulk-import />
+            }
+            @case ('uploads') {
+                <app-uploads />
+            }
+            @case ('onboarding') {
+                <app-onboarding />
+            }
+            @case ('workflows') {
+                <app-workflows />
+            }
+            @case ('fields') {
+                <div class="field-demo">
+                    <app-room-editor />
+                    <div class="guidance">
+                        <h2>Form values</h2>
+                        <p>
+                            Keep labels above the field. Show an error below it
+                            when the value is invalid. Try clearing the room
+                            name.
+                        </p>
+                        <h2>Checkboxes</h2>
+                        <p>
+                            Change the equipment and save the form to keep your
+                            choices. Cancel restores the last saved values.
+                        </p>
+                        <h2>Switches</h2>
+                        <p>
+                            Show or hide the preview immediately. Cancel does
+                            not change this setting.
+                        </p>
+                        <h2>Segmented controls</h2>
+                        <p>
+                            Use for immediate view or mode changes, such as the
+                            control size in the header.
+                        </p>
+                    </div>
+                </div>
+            }
+        }
+    </main>
+</div>
+<ng-template #commands>
+    <div cdkMenu>
+        <button
+            cdkMenuItem
+            (cdkMenuItemTriggered)="action.set('Duplicate selected')"
+        >
+            <app-icon>content_copy</app-icon>Duplicate
+        </button>
+        <button
+            cdkMenuItem
+            (cdkMenuItemTriggered)="action.set('Edit selected')"
+        >
+            <app-icon>edit</app-icon>Edit
+        </button>
+    </div>
+</ng-template>
+<ng-template #palette>
+    <app-command-palette
+        [modal]="true"
+        [items]="search_items()"
+        [recent]="recent()"
+        (choose)="choose($event)"
+        (dismiss)="closeSearch()"
+    />
+</ng-template>

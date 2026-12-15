@@ -1,0 +1,37 @@
+.confirmation {
+    --pad: clamp(16px, 5vw, 22px);
+    padding: var(--pad) var(--pad) 0;
+    overflow-wrap: anywhere;
+}
+h2 {
+    font: var(--font-section);
+}
+.alert {
+    background: var(--error-surface);
+    color: var(--error);
+}
+p {
+    margin-top: 12px;
+}
+ul {
+    list-style: none;
+    padding: 0;
+    margin: 16px 0 0;
+    max-height: 36dvh;
+    overflow: auto;
+}
+li {
+    padding-block: 8px;
+    border-top: 1px solid var(--divider);
+}
+footer {
+    justify-content: flex-end;
+    margin: 20px calc(-1 * var(--pad)) 0;
+    padding: 16px var(--pad);
+    border-top: 1px solid var(--divider);
+}
+@media (max-width: 400px) {
+    footer button[btn] {
+        flex: 1 1 100%;
+    }
+}

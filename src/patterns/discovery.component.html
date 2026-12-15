@@ -1,0 +1,87 @@
+<div class="examples">
+    <section class="workspace global">
+        <header>
+            <h2>Global search</h2>
+            <p>
+                Open a page or room, or type <kbd>&gt;</kbd> to run a command.
+            </p>
+        </header>
+        <app-command-palette [items]="items()" (choose)="choose.emit($event)" />
+    </section>
+    <div class="local">
+        <section class="sheet">
+            <h2>Autocomplete</h2>
+            <p>Choose a form value without leaving the page.</p>
+            <label class="field-label" for="room-lookup">Meeting room</label>
+            <app-form-field>
+                <app-icon prefix>search</app-icon>
+                <input
+                    #field
+                    id="room-lookup"
+                    placeholder="Room, building or floor"
+                    maxlength="64"
+                    [value]="query()"
+                    (input)="query.set(field.value)"
+                    [appAutocomplete]="options"
+                />
+                @if (query()) {
+                    <button
+                        class="reset"
+                        suffix
+                        aria-label="Clear room"
+                        (click)="query.set(''); field.focus()"
+                    >
+                        <app-icon>close</app-icon>
+                    </button>
+                }
+            </app-form-field>
+            <app-autocomplete #options>
+                @for (item of suggestions(); track item.path) {
+                    <app-option [value]="item.label">
+                        <span class="suggestion"
+                            >{{ item.label
+                            }}<small>{{ item.detail }}</small></span
+                        >
+                    </app-option>
+                } @empty {
+                    <app-option disabled>No rooms found</app-option>
+                }
+            </app-autocomplete>
+            @if (selected(); as item) {
+                <div class="selection row spread wrap">
+                    <span>{{ item.detail }} · {{ item.room.seats }} seats</span>
+                    <button class="link" (click)="choose.emit(item)">
+                        View in table
+                    </button>
+                </div>
+            } @else {
+                <p class="hint">Try “Banksia” or “Level 3”.</p>
+            }
+        </section>
+        <section class="sheet recent" aria-label="Recent items">
+            <div class="row spread">
+                <h2>Recent items</h2>
+                @if (recent().length) {
+                    <button class="link" (click)="clear.emit()">
+                        Clear all
+                    </button>
+                }
+            </div>
+            @for (item of recent(); track item.path) {
+                <button class="entry" (click)="choose.emit(item)">
+                    <app-icon>{{ item.icon }}</app-icon>
+                    {{ item.label }}
+                    <app-icon>chevron_right</app-icon>
+                </button>
+            } @empty {
+                <div class="empty">
+                    <app-icon>history</app-icon>
+                    <h3>No recent items</h3>
+                    <p>
+                        Pages and rooms you open from search will appear here.
+                    </p>
+                </div>
+            }
+        </section>
+    </div>
+</div>

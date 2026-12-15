@@ -1,0 +1,288 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.workspace,
+.preview {
+    --pad: 24px;
+}
+header {
+    padding: 16px var(--pad);
+    border-bottom: 1px solid var(--divider);
+}
+header p,
+.drop-zone p,
+.meta > span,
+.count,
+.total,
+.empty,
+.state-cell {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+header button[btn] {
+    flex: none;
+}
+.drop-zone {
+    margin: var(--pad);
+    padding: 28px 16px;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    background: var(--canvas);
+    border: 1px dashed var(--outline);
+    border-radius: 9px;
+    transition:
+        background var(--hover),
+        border-color var(--hover);
+}
+.drop-zone.dragging {
+    background: var(--tint);
+    border-color: var(--accent);
+    outline: 1px solid var(--accent);
+}
+.dragging > * {
+    pointer-events: none;
+}
+.drop-zone > app-icon {
+    font-size: 36px;
+    color: var(--accent);
+    margin-bottom: 8px;
+}
+h3 {
+    font-size: 16px;
+    font-weight: 550;
+    letter-spacing: -0.25px;
+}
+.drop-zone p {
+    margin-top: 3px;
+}
+.drop-zone .row {
+    margin-top: 18px;
+    justify-content: center;
+}
+.inline-alert {
+    margin: 0 var(--pad) 12px;
+}
+.queue-header {
+    padding: 0 var(--pad) 12px;
+}
+.count {
+    padding: 1px 7px;
+    font-weight: 500;
+    background: var(--inset);
+    border-radius: 5px;
+}
+ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.empty,
+li {
+    border-top: 1px solid var(--divider);
+    padding: 14px var(--pad);
+}
+.empty {
+    padding-block: 22px;
+}
+li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, 28%) 146px;
+    align-items: center;
+    gap: 16px;
+}
+button.file {
+    padding: 0;
+    text-align: left;
+    border-radius: var(--control-radius);
+    width: fit-content;
+    max-width: 100%;
+}
+.file:hover strong,
+.file:focus-visible strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: var(--accent);
+}
+.tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: calc(var(--control-height) + 6px);
+    height: calc(var(--control-height) + 6px);
+    overflow: hidden;
+    position: relative;
+    background: var(--info-surface);
+    color: var(--info);
+    border-radius: 7px;
+}
+.tile[data-kind='pdf'] {
+    background: var(--error-surface);
+    color: var(--error);
+}
+.tile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.meta {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+    overflow-wrap: anywhere;
+}
+.meta strong {
+    font-size: var(--control-text);
+    font-weight: 500;
+}
+.state-cell .row {
+    gap: 6px;
+    font-weight: 500;
+}
+.state-cell app-icon {
+    font-size: 18px;
+}
+.attached {
+    color: var(--success);
+}
+.failed {
+    color: var(--error);
+}
+.meter {
+    font-variant-numeric: tabular-nums;
+}
+.meter app-progress-bar {
+    flex: 1;
+    min-width: 0;
+}
+.meter span {
+    width: 36px;
+    text-align: right;
+}
+.file-actions {
+    gap: 4px;
+    justify-content: flex-end;
+    color: var(--muted);
+}
+.file-actions button[btn]:not(.quiet) {
+    color: var(--text);
+}
+.icon-action {
+    display: grid;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: var(--control-radius);
+}
+.icon-action:hover {
+    background: var(--inset);
+}
+.tips {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+.preview {
+    --pad: 18px;
+    overflow-wrap: anywhere;
+}
+.content {
+    background: var(--canvas);
+    padding: var(--pad);
+    text-align: center;
+}
+.content > app-icon {
+    font-size: 42px;
+    color: var(--muted);
+}
+.content img {
+    display: block;
+    max-width: 100%;
+    max-height: 56dvh;
+    margin: auto;
+    object-fit: contain;
+}
+pre {
+    text-align: left;
+    font: var(--font-code);
+    white-space: pre-wrap;
+    margin: 0;
+    max-height: 50dvh;
+    overflow: auto;
+}
+pre + p {
+    margin-top: 12px;
+}
+footer {
+    padding: 8px var(--pad);
+    border-top: 1px solid var(--divider);
+    justify-content: flex-end;
+}
+footer a {
+    min-height: var(--control-height);
+    color: var(--accent);
+    font: var(--font-label);
+}
+footer a:hover {
+    text-decoration: underline;
+}
+@container (max-width:680px) {
+    .workspace {
+        --pad: 16px;
+    }
+    .tips {
+        grid-template-columns: 1fr;
+    }
+    li {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+    }
+    .state-cell {
+        grid-row: 2;
+        grid-column: 1/-1;
+    }
+    .file-actions {
+        grid-row: 1;
+        grid-column: 2;
+    }
+    .file-actions button[btn]:not(.square) {
+        padding-inline: 8px;
+    }
+}
+@container (max-width:470px) {
+    .drop-zone .row {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+    }
+    .drop-zone {
+        padding-block: 20px;
+    }
+    .queue-header .choice {
+        width: 100%;
+        justify-content: space-between;
+    }
+    header .badge-icon,
+    header button app-icon {
+        display: none;
+    }
+    li {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    button.file {
+        grid-column: 1/-1;
+    }
+    .file-actions {
+        grid-row: 2;
+    }
+    .state-cell {
+        grid-column: 1;
+    }
+    .file-actions button[btn]:not(.square) app-icon {
+        display: none;
+    }
+}

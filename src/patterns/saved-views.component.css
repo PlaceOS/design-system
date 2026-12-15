@@ -1,0 +1,186 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    --pad: clamp(14px, 2.3cqi, 24px);
+}
+.preview {
+    gap: 8px;
+}
+.preview > span,
+.hint,
+.view-menu small {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+.preview .segments {
+    min-width: 190px;
+}
+.preview .segments button {
+    padding-inline: 6px;
+}
+.preview .square app-icon {
+    display: inline-grid;
+}
+.view-bar {
+    padding: 18px var(--gutter) 0;
+    gap: 12px;
+}
+.current,
+.tools {
+    gap: 8px;
+}
+.picker {
+    max-width: min(240px, 65cqi);
+}
+.picker span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.picker app-icon:first-child,
+.make-default {
+    color: var(--accent);
+}
+.favourite {
+    color: var(--muted);
+}
+button.favourite[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--tint);
+}
+.tag {
+    padding: 3px 8px;
+    font: var(--font-caption);
+    font-weight: 500;
+    color: var(--info);
+    background: var(--info-surface);
+    border-radius: 5px;
+    gap: 4px;
+    --icon-size: 16px;
+}
+.tag.modified {
+    color: var(--warning);
+    background: var(--warning-surface);
+}
+.hint {
+    margin: 12px var(--gutter) 0;
+    gap: 5px;
+    --icon-size: 17px;
+}
+.view-menu {
+    width: min(316px, 92vw);
+    max-height: min(480px, 65dvh);
+    overflow-y: auto;
+}
+.view-menu strong {
+    display: block;
+    padding: 10px var(--control-padding) 6px;
+    font: var(--font-caption);
+    font-weight: 550;
+    color: var(--muted);
+}
+.view-menu strong:not(:first-child) {
+    margin-top: 6px;
+    border-top: 1px solid var(--divider);
+}
+.view-menu button {
+    text-align: left;
+    padding-block: 8px;
+    gap: 12px;
+}
+.view-menu button[aria-current] {
+    color: var(--accent);
+    background: var(--tint);
+}
+.view-menu span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.view-menu small {
+    display: block;
+}
+.remove {
+    color: var(--error);
+}
+.body {
+    padding: 20px;
+}
+.body h2 {
+    font: var(--font-section);
+}
+.body h2 + p {
+    margin-block: 8px 16px;
+}
+.field-label {
+    margin-top: 18px;
+}
+app-form-field + .choice {
+    margin-top: 10px;
+}
+.column {
+    min-height: var(--control-height);
+    padding-block: 3px;
+    gap: 4px;
+}
+.column + .column,
+footer {
+    border-top: 1px solid var(--divider);
+}
+.column .choice {
+    flex: 1;
+}
+.column > app-icon {
+    color: var(--muted);
+    width: var(--control-height);
+}
+.column + p {
+    margin-top: 8px;
+    color: var(--warning);
+}
+footer {
+    padding: 16px 20px;
+    justify-content: flex-end;
+}
+@container (max-width: 760px) {
+    .view-bar {
+        padding-top: 12px;
+    }
+    .tools {
+        width: 100%;
+    }
+}
+@container (max-width: 520px) {
+    .preview {
+        flex: 1 0 100%;
+    }
+    .preview > span,
+    .tools button:not(.square) app-icon {
+        display: none;
+    }
+    .preview .segments {
+        flex: 1;
+    }
+    .bar {
+        gap: 10px;
+    }
+    .tools,
+    .current {
+        gap: 5px;
+    }
+    .tools button[btn]:not(.square),
+    button[btn].make-default {
+        padding-inline: 7px;
+        font-size: 13px;
+        flex: 1;
+    }
+    .picker {
+        max-width: calc(100% - var(--control-height) - 6px);
+    }
+}
+@media (max-width: 380px) {
+    footer button[btn] {
+        flex: 1 0 auto;
+        padding-inline: 6px;
+    }
+}

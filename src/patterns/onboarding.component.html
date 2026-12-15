@@ -1,0 +1,350 @@
+<section class="workspace" aria-label="First visit preview">
+    <header class="bar row wrap spread">
+        <h2 class="row"><app-icon>domain</app-icon>North Tower</h2>
+        <div class="row wrap">
+            @if (example.hidden()) {
+                <button #resume btn (click)="toggleGuide()">
+                    <app-icon>checklist</app-icon
+                    >{{ complete() ? 'Review setup' : 'Resume setup' }}
+                </button>
+            }
+            <button
+                #help
+                btn
+                aria-haspopup="dialog"
+                (click)="openHelp(topics, help)"
+            >
+                <app-icon>help</app-icon>Help
+            </button>
+            <button btn class="quiet" (click)="reset()">
+                <app-icon>refresh</app-icon>Reset
+            </button>
+        </div>
+    </header>
+    <div class="preview" [class.collapsed]="example.hidden()">
+        @if (!example.hidden()) {
+            <aside aria-labelledby="welcome">
+                <div class="harbour"></div>
+                <div class="setup">
+                    <h2 id="welcome" #welcome tabindex="-1">
+                        {{
+                            complete()
+                                ? 'Setup complete'
+                                : 'Welcome to North Tower'
+                        }}
+                    </h2>
+                    <p>
+                        {{
+                            complete()
+                                ? 'You have tried all three tasks. Open Help to revisit any tip.'
+                                : 'Try these tasks in any order. Select a task for a tip.'
+                        }}
+                    </p>
+                    <div class="row spread progress">
+                        <h3>Setup checklist</h3>
+                        <span aria-live="polite" aria-atomic="true"
+                            >{{ count() }} of {{ steps.length }} complete</span
+                        >
+                    </div>
+                    <app-progress-bar
+                        label="Setup progress"
+                        [value]="(count() / steps.length) * 100"
+                    />
+                    <ol>
+                        @for (
+                            task of steps;
+                            track task.id;
+                            let index = $index
+                        ) {
+                            @let done = example.completed().includes(task.id);
+                            <li>
+                                <button
+                                    #target
+                                    class="row task"
+                                    [class.done]="done"
+                                    [attr.aria-current]="
+                                        tip()?.id === task.id ? 'step' : null
+                                    "
+                                    (click)="showTip(index + 1, target)"
+                                >
+                                    <span class="number" aria-hidden="true">
+                                        @if (done) {
+                                            <app-icon>check</app-icon>
+                                        } @else {
+                                            {{ index + 1 }}
+                                        }
+                                    </span>
+                                    {{ task.title }}
+                                    <span class="visually-hidden">{{
+                                        done ? 'Complete' : 'Incomplete'
+                                    }}</span>
+                                    <app-icon>chevron_right</app-icon>
+                                </button>
+                            </li>
+                        }
+                    </ol>
+                    <div class="row wrap setup-actions">
+                        <button
+                            btn
+                            #tour
+                            [class.primary]="!complete()"
+                            (click)="showTip(1, tour)"
+                        >
+                            <app-icon>explore</app-icon
+                            >{{ complete() ? 'Replay tour' : 'Take a tour' }}
+                        </button>
+                        <button
+                            btn
+                            [class.quiet]="!complete()"
+                            [class.primary]="complete()"
+                            (click)="toggleGuide()"
+                        >
+                            {{ complete() ? 'Finish' : 'Skip for now' }}
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        }
+        <section #directory class="directory" aria-labelledby="rooms-title">
+            <div class="row spread wrap">
+                <h2 id="rooms-title">Find a room</h2>
+                <p class="row time">
+                    <app-icon>schedule</app-icon>Today, 2 to 2:30 pm
+                </p>
+            </div>
+            <div class="filters row spread wrap">
+                <div class="floor row">
+                    <span id="floor-label">Floor</span>
+                    <app-form-field [class.highlight]="tip()?.id === 'floor'">
+                        <app-select
+                            aria-labelledby="floor-label"
+                            [value]="example.floor()"
+                            (valueChange)="chooseFloor($event)"
+                        >
+                            <app-option [value]="0">All floors</app-option>
+                            @for (level of floors; track level) {
+                                <app-option [value]="level"
+                                    >Level {{ level }}</app-option
+                                >
+                            }
+                        </app-select>
+                    </app-form-field>
+                </div>
+                <div
+                    class="segments"
+                    role="group"
+                    aria-label="Room view"
+                    [style.--index]="saved_only() ? 1 : 0"
+                >
+                    <button
+                        #all
+                        [attr.aria-pressed]="!saved_only()"
+                        (click)="saved_only.set(false)"
+                    >
+                        All rooms
+                    </button>
+                    <button
+                        [attr.aria-pressed]="saved_only()"
+                        (click)="saved_only.set(true)"
+                    >
+                        Favourites
+                    </button>
+                </div>
+            </div>
+            @if (tip(); as current) {
+                <section class="tip" aria-labelledby="tip-title">
+                    <div class="row spread">
+                        <span class="row"
+                            ><app-icon>lightbulb</app-icon>Tip {{ step() }} of
+                            {{ steps.length }}</span
+                        >
+                        <button
+                            btn
+                            class="quiet square"
+                            aria-label="Close tip"
+                            (click)="closeTip()"
+                        >
+                            <app-icon>close</app-icon>
+                        </button>
+                    </div>
+                    <h3
+                        tabindex="-1"
+                        #tip_heading
+                        id="tip-title"
+                        aria-describedby="tip-description"
+                    >
+                        {{ current.title }}
+                    </h3>
+                    <p id="tip-description">{{ current.tip }}</p>
+                    <div class="row wrap tip-actions">
+                        <button
+                            btn
+                            class="quiet try"
+                            (click)="focusControl(directory)"
+                        >
+                            Try it
+                        </button>
+                        @if (step() > 1) {
+                            <button
+                                btn
+                                class="quiet"
+                                (click)="showTip(step() - 1)"
+                            >
+                                Back
+                            </button>
+                        }
+                        @if (step() < steps.length) {
+                            <button btn (click)="showTip(step() + 1)">
+                                Next tip<app-icon>arrow_forward</app-icon>
+                            </button>
+                        } @else {
+                            <button btn (click)="closeTip()">Got it</button>
+                        }
+                    </div>
+                </section>
+            }
+            @let booking = example.booking();
+            @if (booking) {
+                <div class="inline-alert success">
+                    <app-icon class="alert-icon">check</app-icon>
+                    <span class="alert-message"
+                        >{{ booking.name }} booked for 2 pm on Level
+                        {{ booking.floor }}.</span
+                    >
+                </div>
+            }
+            <span class="visually-hidden" role="status">{{
+                announcement()
+            }}</span>
+            <ul aria-label="Meeting rooms">
+                @for (room of rooms(); track room.name; let first = $first) {
+                    @let saved = example.favourites().includes(room);
+                    @let action =
+                        booking === room
+                            ? 'Cancel'
+                            : booking
+                              ? 'Move here'
+                              : 'Book';
+                    <li class="room row">
+                        <app-icon class="badge-icon">meeting_room</app-icon>
+                        <div class="name">
+                            <h3>{{ room.name }}</h3>
+                            <p>
+                                Level {{ room.floor }} · {{ room.seats }} seats
+                            </p>
+                        </div>
+                        <button
+                            btn
+                            class="square quiet star"
+                            [class.highlight]="
+                                first && tip()?.id === 'favourite'
+                            "
+                            [attr.aria-label]="'Favourite ' + room.name"
+                            [appTooltip]="
+                                saved
+                                    ? 'Remove from favourites'
+                                    : 'Save to favourites'
+                            "
+                            [attr.aria-pressed]="saved"
+                            (click)="toggleFavourite(room)"
+                        >
+                            <app-icon>{{
+                                saved ? 'star' : 'star_border'
+                            }}</app-icon>
+                        </button>
+                        <button
+                            btn
+                            #reserve
+                            [class.highlight]="first && tip()?.id === 'booking'"
+                            [class.destructive]="booking === room"
+                            [attr.aria-label]="
+                                action +
+                                (booking === room
+                                    ? ' booking for '
+                                    : booking
+                                      ? ' to '
+                                      : ' ') +
+                                room.name
+                            "
+                            (click)="book(room, reserve)"
+                        >
+                            {{ action }}
+                        </button>
+                    </li>
+                } @empty {
+                    <li class="empty">
+                        <app-icon>star_border</app-icon>
+                        <h3>
+                            No favourites
+                            {{ example.floor() ? 'on this floor' : 'yet' }}
+                        </h3>
+                        <p>Select the star beside a room to save it here.</p>
+                        <button
+                            btn
+                            [class.highlight]="tip() && tip()?.id !== 'floor'"
+                            (click)="showAll()"
+                        >
+                            Show all rooms
+                        </button>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+</section>
+<section class="workspace pattern-guide" aria-labelledby="help-guide">
+    <h2 id="help-guide">When to offer help</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>checklist</app-icon>First visit</h3>
+            <p>
+                Offer a short list of useful tasks. Let people skip setup and
+                return with their progress intact.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>lightbulb</app-icon>Feature discovery</h3>
+            <p>
+                Show one tip beside the control it explains. Keep the control
+                available so people can try it immediately.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>help</app-icon>Help on request</h3>
+            <p>
+                Answer questions about the current task. Make the same help
+                available by touch and keyboard.
+            </p>
+        </div>
+    </div>
+</section>
+<ng-template #topics>
+    <div class="dialog topics">
+        <header class="row spread">
+            <h2>Room booking help</h2>
+            <button
+                btn
+                class="quiet square"
+                aria-label="Close help"
+                (click)="help_dialog?.close()"
+            >
+                <app-icon>close</app-icon>
+            </button>
+        </header>
+        @for (topic of steps; track topic.id; let index = $index) {
+            <section>
+                <h3>{{ topic.question }}</h3>
+                <p>{{ topic.tip }}</p>
+                <button
+                    class="row"
+                    [attr.aria-label]="
+                        'Show me how to ' + topic.title.toLowerCase()
+                    "
+                    (click)="help_dialog?.close(index + 1)"
+                >
+                    Show me<app-icon>arrow_forward</app-icon>
+                </button>
+            </section>
+        }
+    </div>
+</ng-template>

@@ -1,0 +1,128 @@
+.panel header,
+article {
+    padding: 18px var(--space-inset);
+}
+.panel header span,
+.actions p,
+.scenarios .hint,
+.background p {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+.panel h2,
+.empty h3 {
+    font: var(--font-section);
+    letter-spacing: -0.4px;
+}
+.panel h3.row {
+    font-size: var(--control-text);
+    font-weight: 550;
+}
+article,
+.empty {
+    border-top: 1px solid var(--divider);
+}
+article,
+.panel h2 {
+    scroll-margin-block: calc(var(--header) + 16px) 24px;
+}
+article:focus-visible {
+    outline-offset: -4px;
+}
+.empty {
+    padding: 42px 16px;
+}
+.empty .badge-icon {
+    width: 60px;
+    height: 60px;
+    color: var(--accent);
+    margin-bottom: 14px;
+    border-radius: 14px;
+    font-size: 34px;
+}
+.empty p {
+    margin: 8px auto 0;
+    max-width: 33ch;
+}
+.state {
+    border-radius: 5px;
+    padding: 3px 9px;
+    font: var(--font-caption);
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--inset);
+}
+.state:is([data-state='Running'], [data-state='Preparing']) {
+    color: var(--info);
+    background: var(--info-surface);
+}
+.state[data-state='Ready'] {
+    color: var(--success);
+    background: var(--success-surface);
+}
+.state[data-state='Failed'] {
+    color: var(--error);
+    background: var(--error-surface);
+}
+.state[data-state='Paused'] {
+    color: var(--warning);
+    background: var(--warning-surface);
+}
+.meter {
+    margin-top: 16px;
+    font-variant-numeric: tabular-nums;
+}
+.meter .row {
+    margin-bottom: 7px;
+}
+.meter strong {
+    font-weight: 500;
+}
+.inline-alert,
+.actions {
+    margin-top: 16px;
+}
+.actions {
+    gap: 6px;
+    justify-content: flex-end;
+}
+.actions p {
+    margin-inline-end: auto;
+}
+.building {
+    margin-block: 20px;
+}
+.building small {
+    margin: 0 0 6px;
+}
+.scenarios .primary {
+    width: 100%;
+    margin-top: 20px;
+}
+.scenarios .hint {
+    margin-top: 10px;
+}
+.background {
+    border-top: 1px solid var(--divider);
+    margin-top: 20px;
+    padding-top: 14px;
+}
+.background a {
+    color: var(--accent);
+    gap: 3px;
+    font-weight: 500;
+    width: fit-content;
+    min-height: var(--control-height);
+}
+.background a:hover {
+    text-decoration: underline;
+}
+@container (max-width: 460px) {
+    .actions p {
+        width: 100%;
+    }
+    .actions button {
+        flex: 1 1 auto;
+        padding-inline: 8px;
+    }
+}

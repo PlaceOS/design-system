@@ -1,0 +1,345 @@
+<section class="workspace" aria-labelledby="inbox-title">
+    <header class="row spread wrap">
+        <div class="row">
+            <app-icon aria-hidden="true" class="badge-icon"
+                >business_messages</app-icon
+            >
+            <div>
+                <h2 id="inbox-title">North Tower inbox</h2>
+                <p role="status" aria-label="Inbox count">
+                    {{ unread().length }} unread ·
+                    {{ messages.length }} messages
+                </p>
+            </div>
+        </div>
+        <div class="row tools">
+            <button btn class="quiet" (click)="reset()">
+                <app-icon aria-hidden="true">refresh</app-icon>Reset
+            </button>
+            <button btn aria-haspopup="dialog" (click)="open(preferences)">
+                <app-icon aria-hidden="true">settings</app-icon>Preferences
+            </button>
+            <button
+                #bell
+                btn
+                class="square bell"
+                aria-haspopup="dialog"
+                [attr.aria-label]="
+                    'Notification centre, ' + alerts().length + ' unread'
+                "
+                [attr.aria-expanded]="centre_open()"
+                (click)="open(centre, bell)"
+            >
+                <app-icon aria-hidden="true">notifications_active</app-icon>
+                @if (alerts().length) {
+                    <span class="badge">{{ alerts().length }}</span>
+                }
+            </button>
+        </div>
+    </header>
+    <div class="panes" [class.reading]="reading()">
+        <section
+            class="mailbox"
+            #list
+            tabindex="-1"
+            aria-label="Inbox messages"
+        >
+            <div class="inbox-bar row spread wrap">
+                <div
+                    class="segments"
+                    role="group"
+                    aria-label="Inbox view"
+                    [style.--index]="unread_only() ? 1 : 0"
+                >
+                    <button
+                        [attr.aria-pressed]="!unread_only()"
+                        (click)="filter(false)"
+                    >
+                        All
+                    </button>
+                    <button
+                        [attr.aria-pressed]="unread_only()"
+                        (click)="filter(true)"
+                    >
+                        Unread
+                    </button>
+                </div>
+                <button
+                    class="link"
+                    [disabled]="!unread().length"
+                    (click)="unread.set([]); list.focus()"
+                >
+                    Mark all read
+                </button>
+            </div>
+            @for (message of visible(); track message.id; let i = $index) {
+                @if (!i || day(visible()[i - 1].time) !== day(message.time)) {
+                    <h3>{{ day(message.time) }}</h3>
+                }
+                <button
+                    class="entry"
+                    [attr.aria-current]="selected() === message ? 'true' : null"
+                    (click)="read(message)"
+                >
+                    <ng-container
+                        [ngTemplateOutlet]="summary"
+                        [ngTemplateOutletContext]="{ $implicit: message }"
+                    />
+                </button>
+            } @empty {
+                <div class="empty">
+                    <app-icon aria-hidden="true">check</app-icon>
+                    <h3>All caught up</h3>
+                    <button class="link" (click)="filter(false); list.focus()">
+                        Show all messages
+                    </button>
+                </div>
+            }
+        </section>
+        <section class="reader" aria-label="Message details">
+            @if (selected(); as message) {
+                <div class="inbox-bar row spread wrap">
+                    <button class="back row" (click)="back()">
+                        <app-icon aria-hidden="true">arrow_back</app-icon>Inbox
+                    </button>
+                    <span class="topic">{{ message.topic }}</span>
+                    <button class="link" (click)="toggleRead(message)">
+                        {{
+                            unread().includes(message.id)
+                                ? 'Mark as read'
+                                : 'Mark as unread'
+                        }}
+                    </button>
+                </div>
+                <div class="content">
+                    <h2 #heading tabindex="-1">{{ message.subject }}</h2>
+                    <div class="row byline">
+                        <ng-container
+                            [ngTemplateOutlet]="avatar"
+                            [ngTemplateOutletContext]="{ $implicit: message }"
+                        />
+                        <div>
+                            <strong>{{ message.sender }}</strong>
+                            <p>{{ timestamp(message.time) }}</p>
+                        </div>
+                    </div>
+                    <p class="body-copy">{{ message.body }}</p>
+                    @switch (message.action) {
+                        @case ('invitation') {
+                            <div class="meeting">
+                                <div class="row">
+                                    <app-icon aria-hidden="true">today</app-icon
+                                    >{{ meeting }} · 10:00 am – 11:00 am
+                                </div>
+                                <div class="row">
+                                    <app-icon aria-hidden="true"
+                                        >meeting_room</app-icon
+                                    >Banksia · Level 3, North Tower
+                                </div>
+                            </div>
+                            @if (response(); as reply) {
+                                <div class="row wrap">
+                                    <span
+                                        #result
+                                        tabindex="-1"
+                                        role="status"
+                                        class="row result"
+                                        [class.declined]="reply === 'Declined'"
+                                    >
+                                        <app-icon aria-hidden="true">{{
+                                            reply === 'Accepted'
+                                                ? 'check'
+                                                : 'close'
+                                        }}</app-icon
+                                        >{{ reply }}
+                                    </span>
+                                    <button
+                                        btn
+                                        class="quiet"
+                                        (click)="
+                                            respond(
+                                                message,
+                                                reply === 'Accepted'
+                                                    ? 'Declined'
+                                                    : 'Accepted'
+                                            )
+                                        "
+                                    >
+                                        {{
+                                            reply === 'Accepted'
+                                                ? 'Decline instead'
+                                                : 'Accept instead'
+                                        }}
+                                    </button>
+                                </div>
+                            } @else {
+                                <div class="row wrap">
+                                    <button
+                                        btn
+                                        class="primary"
+                                        (click)="respond(message, 'Accepted')"
+                                    >
+                                        <app-icon aria-hidden="true"
+                                            >check</app-icon
+                                        >Accept
+                                    </button>
+                                    <button
+                                        btn
+                                        (click)="respond(message, 'Declined')"
+                                    >
+                                        Decline
+                                    </button>
+                                </div>
+                            }
+                        }
+                        @case ('alert') {
+                            @if (acknowledged()) {
+                                <span
+                                    #result
+                                    tabindex="-1"
+                                    role="status"
+                                    class="row result"
+                                    ><app-icon aria-hidden="true"
+                                        >check</app-icon
+                                    >Alert acknowledged</span
+                                >
+                            } @else {
+                                <button
+                                    btn
+                                    class="primary"
+                                    (click)="respond(message, 'Acknowledged')"
+                                >
+                                    Acknowledge alert
+                                </button>
+                            }
+                        }
+                    }
+                </div>
+            } @else {
+                <div class="empty">
+                    <app-icon aria-hidden="true">business_messages</app-icon>
+                    <p>Select a message to read it here.</p>
+                </div>
+            }
+        </section>
+    </div>
+</section>
+<ng-template #avatar let-message>
+    @if (message.icon) {
+        <app-icon
+            aria-hidden="true"
+            class="system"
+            [class.warning]="message.action === 'alert'"
+            >{{ message.icon }}</app-icon
+        >
+    } @else {
+        <app-avatar [name]="message.sender" />
+    }
+</ng-template>
+<ng-template #summary let-message let-quick="quick">
+    <ng-container
+        [ngTemplateOutlet]="avatar"
+        [ngTemplateOutletContext]="{ $implicit: message }"
+    />
+    <span class="entry-body">
+        <span class="row spread">
+            <span>{{ message.sender }}</span>
+            <time
+                [attr.datetime]="message.time.toISOString()"
+                [title]="timestamp(message.time)"
+                >{{
+                    quick && day(message.time) !== 'Today'
+                        ? day(message.time)
+                        : clock.format(message.time)
+                }}</time
+            >
+        </span>
+        <span class="row subject">
+            @if (unread().includes(message.id)) {
+                <span class="dot"
+                    ><span class="cdk-visually-hidden">Unread</span></span
+                >
+                <strong>{{ message.subject }}</strong>
+            } @else {
+                {{ message.subject }}
+            }
+        </span>
+    </span>
+</ng-template>
+<ng-template #centre>
+    <div class="dialog centre">
+        <header class="row spread">
+            <h2>Notifications</h2>
+            <button
+                btn
+                class="quiet square"
+                aria-label="Close notifications"
+                (click)="close()"
+            >
+                <app-icon aria-hidden="true">close</app-icon>
+            </button>
+        </header>
+        @for (group of topics_with_alerts(); track group.topic) {
+            <h3>{{ group.topic }}</h3>
+            @for (message of group.items; track message.id) {
+                <button class="entry" (click)="read(message)">
+                    <ng-container
+                        [ngTemplateOutlet]="summary"
+                        [ngTemplateOutletContext]="{
+                            $implicit: message,
+                            quick: true,
+                        }"
+                    />
+                </button>
+            }
+        } @empty {
+            <div class="empty">
+                <app-icon aria-hidden="true">check</app-icon>
+                <h3>No new alerts</h3>
+                @if (unread().length) {
+                    <p>Unread messages from muted topics are in your inbox.</p>
+                }
+            </div>
+        }
+        <footer>
+            <button btn (click)="filter(false); back()">Open inbox</button>
+        </footer>
+    </div>
+</ng-template>
+<ng-template #preferences>
+    <div class="dialog preferences">
+        <header class="row spread">
+            <h2>Notification preferences</h2>
+            <button
+                btn
+                class="quiet square"
+                aria-label="Close preferences"
+                (click)="close()"
+            >
+                <app-icon aria-hidden="true">close</app-icon>
+            </button>
+        </header>
+        <p>
+            Choose which unread messages appear under the bell. All messages
+            stay in your inbox.
+        </p>
+        @for (topic of topics; track topic) {
+            <label class="choice row spread">
+                {{ topic }}
+                <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="!muted().includes(topic)"
+                    (change)="toggleTopic(topic)"
+                />
+            </label>
+        }
+        <footer class="row spread">
+            <p role="status">
+                {{ alerts().length }}
+                {{ alerts().length === 1 ? 'alert' : 'alerts' }} under the bell
+            </p>
+            <button btn class="primary" (click)="close()">Done</button>
+        </footer>
+    </div>
+</ng-template>

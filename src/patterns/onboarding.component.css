@@ -1,0 +1,329 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    --pad: clamp(16px, 2.25cqi, 26px);
+}
+.preview {
+    display: grid;
+    grid-template-columns: minmax(295px, 0.91fr) minmax(0, 1.55fr);
+}
+.preview.collapsed {
+    grid-template-columns: minmax(0, 1fr);
+}
+aside {
+    border-inline-end: 1px solid var(--divider);
+    border-radius: 0 0 0 9px;
+    background: color-mix(in srgb, var(--canvas) 64%, var(--surface));
+}
+.harbour {
+    background: #242545 url('./harbour.svg') center 43% / cover;
+    height: clamp(115px, 15cqi, 175px);
+}
+.setup,
+.directory {
+    padding: var(--pad);
+}
+.setup h2,
+.directory h2,
+.topics h2 {
+    font: var(--font-section);
+    letter-spacing: -0.45px;
+}
+.setup > p {
+    margin-top: 6px;
+}
+.progress {
+    margin: 21px 0 8px;
+}
+.progress span {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+h3 {
+    font: var(--font-label);
+}
+ol,
+ul {
+    padding: 0;
+    list-style: none;
+    margin: 0;
+}
+ol {
+    margin: 12px -8px 16px;
+}
+.task {
+    width: 100%;
+    padding: 10px 8px;
+    min-height: var(--control-height);
+    text-align: start;
+    border-radius: var(--control-radius);
+}
+button.task {
+    font-weight: 500;
+    font-size: var(--control-text);
+}
+.task > app-icon {
+    margin-inline-start: auto;
+    color: var(--muted);
+}
+.task:hover {
+    background: var(--inset);
+}
+.task[aria-current] {
+    background: var(--tint);
+    color: var(--accent);
+}
+.number {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border: 1px solid var(--outline);
+    color: var(--muted);
+    font: var(--font-caption);
+    border-radius: 50%;
+    background: var(--surface);
+}
+.done .number {
+    background: var(--success-surface);
+    color: var(--success);
+    border-color: currentColor;
+}
+.done .number app-icon {
+    font-size: 17px;
+}
+.setup-actions {
+    padding-top: 18px;
+    border-top: 1px solid var(--divider);
+    justify-content: space-between;
+    gap: 10px 4px;
+}
+.time {
+    font: var(--font-caption);
+    gap: 6px;
+}
+.time app-icon {
+    font-size: 17px;
+}
+.filters {
+    margin: 18px 0;
+}
+.floor {
+    font: var(--font-label);
+}
+.floor app-form-field {
+    width: 144px;
+    font-weight: 400;
+}
+.highlight {
+    border-radius: var(--control-radius);
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+.highlight:focus-within {
+    outline-color: var(--focus);
+}
+.tip {
+    scroll-margin-block: calc(var(--header) + 120px) 130px;
+    border: 1px solid var(--rim);
+    background: var(--surface);
+    padding: 8px 16px 14px;
+    margin: 0 0 18px;
+    border-radius: 9px;
+    box-shadow: var(--shadow-floating);
+}
+.tip span {
+    font: var(--font-caption);
+    color: var(--accent);
+    font-weight: 500;
+    gap: 6px;
+}
+.tip h3 {
+    font-size: 16px;
+}
+.tip p,
+.topics p {
+    margin: 4px 0 0;
+}
+.tip-actions {
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+.tip-actions .try {
+    margin-inline-end: auto;
+    color: var(--accent);
+}
+.tip h3:focus-visible,
+#welcome:focus-visible {
+    outline-offset: 3px;
+}
+
+.inline-alert {
+    margin-bottom: 16px;
+}
+.room {
+    padding-block: 13px;
+    border-top: 1px solid var(--divider);
+}
+.room:last-child {
+    padding-bottom: 0;
+}
+.room .badge-icon {
+    background: var(--inset);
+    color: var(--muted);
+}
+.room .name {
+    margin-inline-end: auto;
+}
+.name h3 {
+    font-size: var(--control-text);
+}
+.name p {
+    font: var(--font-caption);
+    margin-top: 2px;
+}
+.room button.star {
+    color: var(--muted);
+}
+.room button.star[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--tint);
+}
+.star app-icon {
+    font-size: 22px;
+}
+.empty {
+    text-align: center;
+    padding: 46px 0;
+    border-top: 1px solid var(--divider);
+}
+.empty app-icon {
+    font-size: 34px;
+    color: var(--muted);
+}
+.empty h3 {
+    font-size: 17px;
+    margin-top: 8px;
+}
+.empty p {
+    margin: 6px 0 16px;
+}
+.topics {
+    padding: 12px 22px 4px;
+}
+.topics header {
+    margin-bottom: 10px;
+}
+.topics section {
+    border-top: 1px solid var(--divider);
+    padding: 14px 0 6px;
+}
+.topics h3 {
+    font-size: 16px;
+}
+.topics section button {
+    color: var(--accent);
+    font-weight: 500;
+    padding: 0;
+    min-height: var(--control-height);
+    gap: 5px;
+}
+.topics section button:hover {
+    text-decoration: underline;
+}
+@container (max-width:900px) {
+    .setup-actions button[btn] {
+        padding-inline: 9px;
+    }
+    .floor app-form-field {
+        width: 120px;
+    }
+    .segments button {
+        padding-inline: 8px;
+    }
+}
+@container (max-width:760px) {
+    .preview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    aside {
+        border-inline-end: none;
+        border-bottom: 1px solid var(--divider);
+        border-radius: 0;
+    }
+    .harbour {
+        height: 120px;
+    }
+    .setup,
+    .directory {
+        padding: 20px;
+    }
+    .setup-actions {
+        justify-content: flex-start;
+        gap: 10px;
+    }
+    .task {
+        padding-block: 9px;
+    }
+}
+@container (max-width:510px) {
+    .setup,
+    .directory {
+        padding: 16px;
+    }
+    .bar > .row:last-child {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .floor,
+    .segments {
+        width: 100%;
+    }
+    .floor app-form-field {
+        flex: 1;
+    }
+    .room .badge-icon {
+        display: none;
+    }
+    .room {
+        gap: 8px;
+    }
+    .room button[btn]:not(.square) {
+        padding-inline: 8px;
+    }
+    .room .name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .setup-actions {
+        gap: 8px;
+    }
+    .setup-actions button[btn] {
+        flex: auto;
+    }
+    .harbour {
+        height: 105px;
+    }
+}
+@container (max-width:355px) {
+    .room .name p {
+        font-size: 12px;
+    }
+    .tip-actions {
+        gap: 4px;
+    }
+    .tip-actions button[btn] {
+        padding-inline: 6px;
+    }
+    .tip-actions app-icon {
+        display: none;
+    }
+    .room button[btn]:not(.square) {
+        max-width: 36%;
+        padding-block: 4px;
+    }
+    .setup-actions button[btn] {
+        width: 100%;
+    }
+}

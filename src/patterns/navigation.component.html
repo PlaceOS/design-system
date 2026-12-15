@@ -1,0 +1,229 @@
+<div class="workspace preview" [class.collapsed]="collapsed()">
+    <nav
+        class="sidebar nav-links"
+        aria-label="North Tower"
+        tabindex="-1"
+        (keydown.escape)="menu_open() && menu.focus(); menu_open.set(false)"
+        (focusout)="leaveSidebar(sidebar, $event.relatedTarget)"
+        #sidebar
+    >
+        <div class="building row">
+            <app-icon class="badge-icon">domain</app-icon>
+            <strong>North Tower</strong>
+            <button
+                #menu
+                btn
+                class="square quiet"
+                aria-label="Building menu"
+                aria-controls="building-links"
+                [attr.aria-expanded]="menu_open()"
+                (click)="menu_open.set(!menu_open())"
+            >
+                <app-icon>{{ menu_open() ? 'close' : 'menu' }}</app-icon>
+            </button>
+        </div>
+        <div id="building-links" [class.open]="menu_open()">
+            @for (item of sections; track item.id) {
+                <a
+                    [href]="'#navigation/' + item.id"
+                    [attr.aria-current]="
+                        item === section()
+                            ? room()
+                                ? 'location'
+                                : 'page'
+                            : null
+                    "
+                    [attr.aria-label]="item.label"
+                    [appTooltip]="collapsed() ? item.label : null"
+                    appTooltipPosition="right"
+                    (click)="followLink(item.id)"
+                >
+                    <app-icon>{{ item.icon }}</app-icon>
+                    <span>{{ item.label }}</span>
+                </a>
+            }
+        </div>
+        <button
+            class="collapse"
+            (click)="collapsed.set(!collapsed())"
+            [attr.aria-expanded]="!collapsed()"
+            [attr.aria-label]="
+                collapsed() ? 'Expand sidebar' : 'Collapse sidebar'
+            "
+            [appTooltip]="collapsed() ? 'Expand sidebar' : null"
+            appTooltipPosition="right"
+        >
+            <app-icon>{{
+                collapsed() ? 'chevron_right' : 'chevron_left'
+            }}</app-icon>
+            <span>Collapse sidebar</span>
+        </button>
+    </nav>
+    <section class="page" aria-labelledby="example-title">
+        @let current = room();
+        @let title = current?.name ?? section().label;
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            @if (section().id === 'overview') {
+                <span aria-current="page">North Tower</span>
+            } @else {
+                <a href="#navigation/overview">North Tower</a>
+                <app-icon>chevron_right</app-icon>
+                @if (current) {
+                    <a href="#navigation/rooms">Rooms</a>
+                    <app-icon>chevron_right</app-icon>
+                }
+                <span aria-current="page">{{ title }}</span>
+            }
+        </nav>
+        <header class="page-header">
+            <div class="row wrap">
+                <h2 #heading id="example-title" tabindex="-1">{{ title }}</h2>
+                @if (current) {
+                    <span class="state" [attr.data-status]="current.status">{{
+                        current.status
+                    }}</span>
+                }
+            </div>
+            @if (current) {
+                @let booked = bookings().includes(current);
+                <button btn [class.primary]="!booked" (click)="bookRoom()">
+                    <app-icon>{{ booked ? 'cancel' : 'today' }}</app-icon>
+                    {{ booked ? 'Cancel booking' : 'Book room' }}
+                </button>
+            }
+        </header>
+        @if (current) {
+            <app-tabs
+                #row
+                label="Room information"
+                [labels]="tabs"
+                [(selectedIndex)]="selected"
+            />
+            <div
+                role="tabpanel"
+                tabindex="0"
+                [id]="row.panelId(selected())"
+                [attr.aria-labelledby]="row.tabId(selected())"
+            >
+                @switch (selected()) {
+                    @case (0) {
+                        <dl>
+                            <div>
+                                <dt><app-icon>domain</app-icon>Building</dt>
+                                <dd>North Tower</dd>
+                            </div>
+                            <div>
+                                <dt><app-icon>layers</app-icon>Floor</dt>
+                                <dd>Level {{ current.floor }}</dd>
+                            </div>
+                            <div>
+                                <dt><app-icon>group</app-icon>Capacity</dt>
+                                <dd>{{ current.seats }} seats</dd>
+                            </div>
+                        </dl>
+                    }
+                    @case (1) {
+                        <dl>
+                            <div>
+                                <dt>
+                                    <app-icon>display_settings</app-icon>Display
+                                </dt>
+                                <dd>Wall display</dd>
+                            </div>
+                            <div>
+                                <dt><app-icon>router</app-icon>Connection</dt>
+                                <dd>Wireless</dd>
+                            </div>
+                        </dl>
+                    }
+                    @case (2) {
+                        <div class="entry">
+                            <app-icon>schedule</app-icon>
+                            Today, {{ current.time }}
+                            <strong>{{
+                                bookings().includes(current)
+                                    ? 'Booked by you'
+                                    : 'Available'
+                            }}</strong>
+                        </div>
+                    }
+                }
+            </div>
+        } @else {
+            <div class="directory">
+                @switch (section().id) {
+                    @case ('overview') {
+                        @for (item of destinations; track item.id) {
+                            <a class="entry" [href]="'#navigation/' + item.id">
+                                <app-icon>{{ item.icon }}</app-icon
+                                >{{ item.label }}
+                                <app-icon>chevron_right</app-icon>
+                            </a>
+                        }
+                    }
+                    @case ('people') {
+                        @for (name of people; track name) {
+                            <div class="entry">
+                                <app-icon>person</app-icon>{{ name }}
+                            </div>
+                        }
+                    }
+                    @default {
+                        @let schedule = section().id === 'bookings';
+                        @for (
+                            item of schedule ? bookings() : rooms;
+                            track item.id
+                        ) {
+                            <a class="entry" [href]="'#navigation/' + item.id">
+                                <app-icon>{{
+                                    schedule ? 'today' : 'meeting_room'
+                                }}</app-icon>
+                                {{ item.name }}
+                                <span>{{
+                                    schedule ? item.time : 'Level ' + item.floor
+                                }}</span>
+                                <app-icon>chevron_right</app-icon>
+                            </a>
+                        } @empty {
+                            <p>
+                                No bookings yet.
+                                <a href="#navigation/rooms">Choose a room</a> to
+                                make a sample booking.
+                            </p>
+                        }
+                    }
+                }
+            </div>
+        }
+    </section>
+</div>
+<section class="sheet guidance">
+    <div>
+        <h2>Sidebar</h2>
+        <p>
+            Use stable destinations. Keep the current section highlighted when a
+            user opens a room.
+        </p>
+    </div>
+    <div>
+        <h2>Breadcrumbs</h2>
+        <p>
+            Link to each parent. Show the current page as plain text at the end
+            of the path.
+        </p>
+    </div>
+    <div>
+        <h2>Page header</h2>
+        <p>
+            Place the status beside the title. Give one primary action the most
+            emphasis.
+        </p>
+    </div>
+    <div>
+        <h2>Tabs</h2>
+        <p>
+            Keep related content on one page. Use the arrow keys, Home or End to
+            change tabs.
+        </p>
+    </div>
+</section>

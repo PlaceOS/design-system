@@ -1,0 +1,150 @@
+@if (inline() && !modal()) {
+    <ng-container [ngTemplateOutlet]="editor" />
+} @else if (inline()) {
+    <p>Room settings are open in a dialog.</p>
+}
+<ng-template #editor>
+    <form
+        class="dialog editor"
+        novalidate
+        (submit)="$event.preventDefault(); save()"
+        (input)="message.set('')"
+    >
+        <header class="row spread">
+            <h2 class="row">
+                <app-icon class="badge-icon">meeting_room</app-icon>Room
+                settings
+            </h2>
+            @if (modal()) {
+                <button
+                    type="button"
+                    btn
+                    class="quiet square"
+                    aria-label="Close room settings"
+                    (click)="cancel()"
+                >
+                    <app-icon>close</app-icon>
+                </button>
+            } @else {
+                <button
+                    btn
+                    type="button"
+                    class="square"
+                    aria-label="Room actions"
+                    [cdkMenuTriggerFor]="actions"
+                >
+                    <app-icon>more_horiz</app-icon>
+                </button>
+                <ng-template #actions>
+                    <div cdkMenu>
+                        <button
+                            type="button"
+                            cdkMenuItem
+                            (cdkMenuItemTriggered)="duplicate()"
+                        >
+                            <app-icon>content_copy</app-icon>Duplicate room
+                        </button>
+                        <button
+                            type="button"
+                            cdkMenuItem
+                            (cdkMenuItemTriggered)="reset()"
+                        >
+                            <app-icon>refresh</app-icon>Reset example
+                        </button>
+                    </div>
+                </ng-template>
+            }
+        </header>
+        <div class="editor-body">
+            <div class="fields">
+                <div>
+                    <label class="field-label" for="room-name"
+                        >Room name <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        <input id="room-name" [formField]="fields.name" />
+                        <div error>Enter a room name.</div>
+                    </app-form-field>
+                </div>
+                <div>
+                    <label class="field-label" for="room-seats"
+                        >Seats <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        <input
+                            id="room-seats"
+                            [formField]="fields.seats"
+                            type="number"
+                        />
+                        <div error>Use a whole number from 1 to 999.</div>
+                    </app-form-field>
+                </div>
+                <div>
+                    <span class="field-label" id="room-floor">Floor</span>
+                    <app-form-field>
+                        <app-select
+                            aria-labelledby="room-floor"
+                            [formField]="fields.floor"
+                        >
+                            @for (
+                                level of [
+                                    'Level 1',
+                                    'Level 2',
+                                    'Level 3',
+                                    'Level 4',
+                                ];
+                                track level
+                            ) {
+                                <app-option [value]="level">{{
+                                    level
+                                }}</app-option>
+                            }
+                        </app-select>
+                    </app-form-field>
+                </div>
+            </div>
+            <fieldset>
+                <legend>Equipment</legend>
+                <div class="row wrap">
+                    @for (name of equipment; track name) {
+                        <label class="choice"
+                            ><input
+                                type="checkbox"
+                                [formField]="fields[name]"
+                            /><span class="equipment-name">{{
+                                name
+                            }}</span></label
+                        >
+                    }
+                </div>
+            </fieldset>
+            <div class="preview">
+                <label class="choice spread"
+                    >Show preview<input
+                        type="checkbox"
+                        role="switch"
+                        [checked]="preview()"
+                        (change)="preview.set(!preview())"
+                /></label>
+                @if (preview()) {
+                    <div class="summary" animate.enter="fade-in">
+                        <strong>{{
+                            draft().name.trim() || 'Unnamed room'
+                        }}</strong>
+                        <span
+                            >{{ draft().floor }} · {{ draft().seats || 0 }}
+                            {{ draft().seats === 1 ? 'seat' : 'seats' }}</span
+                        >
+                    </div>
+                }
+            </div>
+        </div>
+        <footer class="row wrap">
+            <output>{{ changed() ? 'Unsaved changes' : message() }}</output>
+            <div class="row actions">
+                <button btn type="button" (click)="cancel()">Cancel</button>
+                <button btn class="primary">Save changes</button>
+            </div>
+        </footer>
+    </form>
+</ng-template>

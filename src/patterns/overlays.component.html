@@ -1,0 +1,81 @@
+<app-room-editor #editor [inline]="false" />
+@let room = editor.saved();
+<div class="workspace sample row spread wrap">
+    <div class="row" aria-live="polite">
+        <app-icon class="badge-icon">{{
+            deleted() ? 'delete' : 'meeting_room'
+        }}</app-icon>
+        <div>
+            <h2>{{ room.name }}{{ deleted() ? ' deleted' : '' }}</h2>
+            @if (deleted()) {
+                <p>Restore this room to try the examples again.</p>
+            } @else {
+                <p>
+                    {{ room.floor }} · {{ room.seats }}
+                    {{ room.seats === 1 ? 'seat' : 'seats' }} ·
+                    {{ editor.saved_equipment() }}
+                </p>
+            }
+        </div>
+    </div>
+    <button
+        #reset
+        btn
+        [class]="deleted() ? 'primary' : 'quiet'"
+        (click)="deleted() ? deleted.set(false) : editor.reset()"
+    >
+        <app-icon>refresh</app-icon
+        >{{ deleted() ? 'Restore room' : 'Reset example' }}
+    </button>
+</div>
+<div class="examples">
+    @for (pattern of patterns; track pattern.id) {
+        <section class="workspace">
+            <div
+                aria-hidden="true"
+                class="miniature"
+                [attr.data-pattern]="pattern.id"
+            >
+                <div class="window">
+                    <div class="panel">
+                        @if (pattern.id === 'confirmation') {
+                            <app-icon>warning</app-icon>
+                        }
+                        <span></span><span></span>
+                        <div class="buttons"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="caption">
+                <h2>{{ pattern.title }}</h2>
+                <p>{{ pattern.text }}</p>
+                <button
+                    btn
+                    [class.destructive]="pattern.id === 'confirmation'"
+                    [disabled]="deleted()"
+                    (click)="
+                        pattern.id === 'confirmation'
+                            ? remove(room.name, reset)
+                            : editor.open(pattern.id)
+                    "
+                >
+                    {{ pattern.action }}
+                </button>
+            </div>
+        </section>
+    }
+</div>
+<div class="guidance">
+    <h2>Unsaved changes</h2>
+    <p>
+        Change a field and press <kbd>Esc</kbd> or click outside the editor.
+        Choose <strong>Keep editing</strong> to return to your draft or
+        <strong>Discard changes</strong> to close it.
+    </p>
+    <h2>Keyboard focus</h2>
+    <p>
+        Use <kbd>Tab</kbd> to move within the panel. A confirmation starts on
+        the safe choice. Closing the panel returns focus to its trigger. After
+        deletion, focus moves to <strong>Restore room</strong>.
+    </p>
+</div>

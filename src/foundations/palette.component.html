@@ -1,0 +1,54 @@
+<div class="row spread wrap">
+    <h2>Brand, neutrals and charts</h2>
+    <button btn class="secondary" (click)="paletteChange.emit(null)">
+        <app-icon>refresh</app-icon>Reset {{ dark() ? 'dark' : 'light' }} theme
+    </button>
+</div>
+<p>
+    Choose a swatch to override it for this theme. Changing Primary also sets
+    its text colour. Chart colours can change independently.
+</p>
+<div class="swatches">
+    @for (key of colours; track key) {
+        <label class="swatch">
+            <span class="paint" [style.background]="values()[key]">
+                <input
+                    type="color"
+                    [attr.aria-label]="'Override ' + key"
+                    [value]="values()[key] || '#000000'"
+                    #picker
+                    (input)="change(key, picker.value)"
+                />
+            </span>
+            <span class="row spread wrap"
+                ><code>--{{ key }}</code
+                ><span>{{ values()[key] }}</span></span
+            >
+        </label>
+    }
+</div>
+<h2>Status colours</h2>
+<div class="row wrap">
+    @for (status of statuses; track status) {
+        <span
+            class="status"
+            [style.background]="'var(--' + status + '-surface)'"
+            [style.color]="'var(--' + status + ')'"
+            ><app-icon>{{ status === 'success' ? 'check' : status }}</app-icon
+            >{{ status }}</span
+        >
+    }
+</div>
+<div class="sheet contrast" aria-live="polite">
+    <h2>Text contrast</h2>
+    <p>Use at least 4.5:1 for normal text. Check both themes.</p>
+    @for (ratio of ratios(); track $index) {
+        <div class="rule row spread">
+            <span>{{ checks[$index][0] }} on {{ checks[$index][1] }}</span>
+            <strong [class.low]="ratio < 4.5"
+                >{{ ratio < 4.5 ? 'Low contrast · ' : ''
+                }}{{ ratio.toFixed(2) }}:1</strong
+            >
+        </div>
+    }
+</div>

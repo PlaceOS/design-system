@@ -1,0 +1,260 @@
+<section class="workspace" aria-labelledby="booking-preview">
+    <header class="bar row spread wrap">
+        <h2 class="row" id="booking-preview">
+            <app-icon>translate</app-icon>Booking preview
+        </h2>
+        <div class="row wrap">
+            <label class="choice">
+                <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="long()"
+                    (change)="long.set(!long())"
+                />
+                Long labels
+            </label>
+            <button btn class="quiet" (click)="reset()">
+                <app-icon>refresh</app-icon>Reset
+            </button>
+        </div>
+    </header>
+    <div class="preferences">
+        <div>
+            <span class="field-label" id="language-label">Language</span>
+            <app-form-field>
+                <app-select
+                    aria-labelledby="language-label"
+                    [(value)]="language"
+                >
+                    <app-select-trigger
+                        ><bdi [lang]="language().locale">{{
+                            language().name
+                        }}</bdi></app-select-trigger
+                    >
+                    @for (item of languages; track item.locale) {
+                        <app-option [value]="item"
+                            ><bdi [lang]="item.locale">{{
+                                item.name
+                            }}</bdi></app-option
+                        >
+                    }
+                </app-select>
+            </app-form-field>
+        </div>
+        <div>
+            <span class="field-label" id="format-label">Regional format</span>
+            <app-form-field>
+                <app-select aria-labelledby="format-label" [(value)]="region">
+                    <app-option value="auto">Match language</app-option>
+                    @for (item of regions; track item.code) {
+                        <app-option [value]="item.code"
+                            >{{ item.name }} · {{ item.code }}</app-option
+                        >
+                    }
+                </app-select>
+            </app-form-field>
+        </div>
+        <div>
+            <span class="field-label" id="zone-label">Time zone</span>
+            <app-form-field>
+                <app-select aria-labelledby="zone-label" [(value)]="zone">
+                    @for (item of zones; track item.id) {
+                        <app-option [value]="item">{{ item.name }}</app-option>
+                    }
+                </app-select>
+            </app-form-field>
+        </div>
+    </div>
+    <div class="stage">
+        @for (view of previews(); track $index; let reference = $first) {
+            @let copy = view.copy;
+            @let format = view.format;
+            @let rtl = copy.locale === 'ar-EG';
+            <section class="preview" [attr.aria-labelledby]="'view-' + $index">
+                <div class="caption row spread wrap">
+                    <h3 [id]="'view-' + $index">
+                        {{ reference ? 'Reference' : 'Translation' }}
+                    </h3>
+                    <span class="row"
+                        ><code>{{ copy.locale }}</code
+                        ><app-icon>{{
+                            rtl
+                                ? 'format_textdirection_r_to_l'
+                                : 'format_textdirection_l_to_r'
+                        }}</app-icon
+                        >{{ rtl ? 'Right to left' : 'Left to right' }}</span
+                    >
+                </div>
+                <article [lang]="copy.locale" [dir]="rtl ? 'rtl' : 'ltr'">
+                    <header class="row">
+                        <app-icon
+                            class="badge-icon"
+                            [class.success]="confirmed()"
+                            >{{
+                                confirmed() ? 'check_circle' : 'meeting_room'
+                            }}</app-icon
+                        >
+                        <div>
+                            <h3 [attr.aria-live]="reference ? 'polite' : null">
+                                {{ confirmed() ? copy.confirmed : copy.title }}
+                            </h3>
+                            <bdi lang="en-AU" dir="ltr">Banksia · NT-03</bdi>
+                        </div>
+                    </header>
+                    <div class="details">
+                        <time
+                            class="row wrap"
+                            [attr.datetime]="start"
+                            [lang]="format.code"
+                        >
+                            <span class="row"
+                                ><app-icon>calendar_today</app-icon
+                                ><bdi>{{ format.date }}</bdi></span
+                            >
+                            <span class="row"
+                                ><app-icon>schedule</app-icon
+                                ><bdi>{{ format.time }}</bdi></span
+                            >
+                        </time>
+                        <div class="row spread wrap">
+                            <span class="row"
+                                ><app-icon>groups</app-icon
+                                ><span
+                                    [attr.aria-live]="
+                                        reference ? 'polite' : null
+                                    "
+                                    aria-atomic="true"
+                                    >{{ view.guests }}</span
+                                ></span
+                            >
+                            <div class="row stepper">
+                                <button
+                                    btn
+                                    class="square"
+                                    [attr.aria-label]="copy.remove"
+                                    [disabled]="confirmed() || guests() === 0"
+                                    (click)="adjust(-1)"
+                                >
+                                    <app-icon>remove</app-icon>
+                                </button>
+                                <button
+                                    btn
+                                    class="square"
+                                    [attr.aria-label]="copy.add"
+                                    [disabled]="confirmed() || guests() === 12"
+                                    (click)="adjust(1)"
+                                >
+                                    <app-icon>add</app-icon>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row spread wrap">
+                            <span class="row"
+                                ><app-icon>payments</app-icon
+                                >{{ copy.price }}</span
+                            >
+                            <bdi [lang]="format.code">{{ format.price }}</bdi>
+                        </div>
+                    </div>
+                    <footer>
+                        <button
+                            btn
+                            [class.primary]="!confirmed()"
+                            (click)="confirmed.set(!confirmed())"
+                        >
+                            <span>{{
+                                confirmed()
+                                    ? copy.edit
+                                    : long()
+                                      ? copy.long_confirm
+                                      : copy.confirm
+                            }}</span>
+                            <app-icon>{{
+                                confirmed()
+                                    ? 'edit'
+                                    : rtl
+                                      ? 'arrow_back'
+                                      : 'arrow_forward'
+                            }}</app-icon>
+                        </button>
+                    </footer>
+                </article>
+            </section>
+        }
+    </div>
+</section>
+<section class="workspace formats" aria-labelledby="regional-title">
+    <header class="bar">
+        <h2 id="regional-title">Regional formats</h2>
+        <p>
+            Select a region to try its format. All times use the
+            {{ zone().name }} time zone. Prices stay in Australian dollars.
+        </p>
+    </header>
+    <table aria-labelledby="regional-title">
+        <thead>
+            <tr>
+                <th scope="col">Region</th>
+                <th scope="col">Date</th>
+                <th scope="col">Time</th>
+                <th scope="col">Number</th>
+                <th scope="col">Currency</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (item of examples(); track item.code) {
+                <tr [class.selected]="selected() === item.code">
+                    <th scope="row">
+                        <button
+                            class="row"
+                            [attr.aria-pressed]="selected() === item.code"
+                            (click)="region.set(item.code)"
+                        >
+                            {{ item.name }} <code>{{ item.code }}</code>
+                            @if (selected() === item.code) {
+                                <app-icon>check</app-icon>
+                            }
+                        </button>
+                    </th>
+                    <td data-label="Date">
+                        <bdi [lang]="item.code">{{ item.date }}</bdi>
+                    </td>
+                    <td data-label="Time">
+                        <bdi [lang]="item.code">{{ item.time }}</bdi>
+                    </td>
+                    <td data-label="Number">
+                        <bdi [lang]="item.code">{{ item.decimal }}</bdi>
+                    </td>
+                    <td data-label="Currency">
+                        <bdi [lang]="item.code">{{ item.price }}</bdi>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+<details class="workspace manual">
+    <summary>Localisation checks for every app</summary>
+    <ul>
+        <li>
+            <strong>Language.</strong> Show each language name in its own
+            language. Keep the user’s choice when they return. If a translation
+            is missing, try the base language, then Australian English.
+        </li>
+        <li>
+            <strong>Layout.</strong> Try French with long labels on a narrow
+            screen. Let actions wrap. In Arabic, reverse the reading order and
+            direction arrows. Keep room codes in their original order.
+        </li>
+        <li>
+            <strong>Quantities.</strong> Try zero, one, two and three guests.
+            Translate the complete message so the language can determine word
+            order and plural forms.
+        </li>
+        <li>
+            <strong>Time and money.</strong> Check the date when you change time
+            zones. Keep the booking instant and currency fixed. Show the time
+            zone and currency code when the value could be ambiguous.
+        </li>
+    </ul>
+</details>

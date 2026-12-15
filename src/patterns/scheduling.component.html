@@ -1,0 +1,341 @@
+@let draft = request();
+@let finish = draft.start + draft.duration;
+@let series = dates().length > 1;
+@let conflicts_now = conflicts();
+<section class="workspace" aria-label="Room availability">
+    <header class="row spread wrap">
+        <div class="row">
+            <app-icon class="badge-icon">today</app-icon>
+            <div>
+                <h2 aria-live="polite">{{ date_label.format(day()) }}</h2>
+                <p>North Tower · {{ zone }}</p>
+            </div>
+        </div>
+        <div class="row day-actions">
+            <button btn (click)="day.set(today)">Today</button>
+            <button
+                btn
+                class="square"
+                aria-label="Previous day"
+                [disabled]="day() === today"
+                (click)="shift(-1)"
+            >
+                <app-icon>chevron_left</app-icon>
+            </button>
+            <button
+                btn
+                class="square"
+                aria-label="Next day"
+                [disabled]="day() === limit"
+                (click)="shift(1)"
+            >
+                <app-icon>chevron_right</app-icon>
+            </button>
+        </div>
+    </header>
+    <div #timeline class="timeline">
+        <div class="line scale" aria-hidden="true">
+            <span class="room-label">Room</span>
+            <div #hours_row class="hours">
+                @for (slot of hours; track slot) {
+                    <span>{{ times[slot] }}</span>
+                }
+            </div>
+        </div>
+        @for (room of rows(); track room.name) {
+            <div class="line" [class.chosen]="room.selected">
+                <button
+                    class="room-label"
+                    [attr.aria-pressed]="room.selected"
+                    (click)="pick(room.name, draft.start)"
+                >
+                    <strong>{{ room.name }}</strong>
+                    <span
+                        >{{ room.seats }} seats ·
+                        {{
+                            room.selected && confirmed()
+                                ? 'Yours'
+                                : room.busy
+                                  ? 'Busy'
+                                  : 'Free'
+                        }}</span
+                    >
+                </button>
+                <div
+                    class="track"
+                    role="group"
+                    [attr.aria-label]="room.name + ' timeline'"
+                >
+                    @for (cell of room.slots; track cell.slot) {
+                        <button
+                            class="slot"
+                            [style.grid-column]="cell.slot + 1"
+                            [tabIndex]="draft.start === cell.slot ? 0 : -1"
+                            [disabled]="
+                                cell.slot + draft.duration > slots.length
+                            "
+                            [attr.aria-label]="
+                                room.name +
+                                ', ' +
+                                times[cell.slot] +
+                                ', ' +
+                                cell.title
+                            "
+                            [attr.aria-pressed]="
+                                room.selected && draft.start === cell.slot
+                            "
+                            [title]="times[cell.slot] + ' · ' + cell.title"
+                            (keydown)="onKey($event, room.name, cell.slot)"
+                            (click)="pick(room.name, cell.slot)"
+                        ></button>
+                    }
+                    @for (block of room.blocks; track block.start) {
+                        <span
+                            aria-hidden="true"
+                            class="block"
+                            [class.mine]="block.title === 'Yours'"
+                            [style.grid-column]="
+                                block.start + 1 + ' / span ' + block.duration
+                            "
+                        >
+                            @if (block.duration === 1) {
+                                <app-icon>check</app-icon>
+                            } @else {
+                                {{ block.title }}
+                            }
+                        </span>
+                    }
+                    @if (room.selected && !confirmed()) {
+                        <span
+                            class="proposed block"
+                            aria-hidden="true"
+                            [class.clash]="room.busy"
+                            [style.grid-column]="
+                                draft.start + 1 + ' / span ' + draft.duration
+                            "
+                        >
+                            @if (room.busy) {
+                                <app-icon>warning</app-icon>
+                            } @else if (draft.duration === 1) {
+                                <app-icon>check</app-icon>
+                            } @else {
+                                Selected
+                            }
+                        </span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+    <div class="legend row wrap">
+        <span class="key">Available</span>
+        <span class="key busy">Booked</span>
+        <span class="key picked">Selected</span>
+        @if (last()) {
+            <span class="key mine">Yours</span>
+        }
+        <span class="interval">30 min intervals</span>
+    </div>
+</section>
+<section class="sheet booking">
+    <div class="row spread">
+        <h2>Booking details</h2>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+    </div>
+    <div class="choices" [class.series]="series">
+        <div>
+            <span class="field-label" id="schedule-room">Room</span>
+            <app-form-field>
+                <app-select
+                    aria-labelledby="schedule-room"
+                    [formField]="fields.room"
+                >
+                    @for (room of rooms; track room.name) {
+                        <app-option [value]="room.name">{{
+                            room.name
+                        }}</app-option>
+                    }
+                </app-select>
+            </app-form-field>
+        </div>
+        <div>
+            <span class="field-label" id="schedule-start">Start time</span>
+            <app-form-field>
+                <app-select
+                    aria-labelledby="schedule-start"
+                    [formField]="fields.start"
+                >
+                    @for (slot of slots; track slot) {
+                        <app-option
+                            [value]="slot"
+                            [disabled]="slot + draft.duration > slots.length"
+                            >{{ times[slot] }}</app-option
+                        >
+                    }
+                </app-select>
+            </app-form-field>
+        </div>
+        <div>
+            <span class="field-label" id="schedule-duration">Duration</span>
+            <app-form-field>
+                <app-select
+                    aria-labelledby="schedule-duration"
+                    [formField]="fields.duration"
+                >
+                    @for (label of durations; track label) {
+                        <app-option
+                            [value]="$index + 1"
+                            [disabled]="draft.start + $index + 1 > slots.length"
+                            >{{ label }}</app-option
+                        >
+                    }
+                </app-select>
+            </app-form-field>
+        </div>
+        <div>
+            <span class="field-label" id="schedule-repeat">Repeats</span>
+            <app-form-field>
+                <app-select
+                    aria-labelledby="schedule-repeat"
+                    [formField]="fields.repeat"
+                >
+                    @for (option of repeats; track option) {
+                        <app-option [value]="option">{{ option }}</app-option>
+                    }
+                </app-select>
+            </app-form-field>
+        </div>
+        @if (series) {
+            <div>
+                <span class="field-label" id="schedule-count">Occurrences</span>
+                <app-form-field>
+                    <app-select
+                        aria-labelledby="schedule-count"
+                        [formField]="fields.count"
+                    >
+                        @for (count of counts; track count) {
+                            <app-option [value]="count">{{ count }}</app-option>
+                        }
+                    </app-select>
+                </app-form-field>
+            </div>
+        }
+    </div>
+    @if (series) {
+        <ul class="row wrap dates" aria-label="Booking dates">
+            @for (item of occurrences(); track item.day) {
+                @let busy =
+                    !confirmed() && (!!item.conflict || item.day > limit);
+                <li [class.unavailable]="busy">
+                    <app-icon>{{ busy ? 'warning' : 'check' }}</app-icon>
+                    {{ short_date.format(item.day) }}
+                    <span class="cdk-visually-hidden">{{
+                        confirmed()
+                            ? 'Booked'
+                            : busy
+                              ? 'Unavailable'
+                              : 'Available'
+                    }}</span>
+                </li>
+            }
+        </ul>
+    }
+    @if (outside()) {
+        <div class="inline-alert warning" role="alert">
+            <app-icon class="alert-icon">warning</app-icon>
+            <span class="alert-message"
+                >The last date must be on or before
+                {{ date_label.format(limit) }}. Choose fewer dates or start
+                earlier.</span
+            >
+        </div>
+    } @else if (conflicts_now.length && !confirmed()) {
+        @let first = conflicts_now[0];
+        @let match = alternative();
+        <div class="inline-alert warning" role="alert">
+            <app-icon class="alert-icon">warning</app-icon>
+            <span class="alert-message">
+                @if (series) {
+                    {{ conflicts_now.length }} of {{ dates().length }} dates
+                    unavailable.
+                }
+                {{ draft.room }} is booked on
+                {{ short_date.format(first.day) }} from
+                {{ times[first.conflict.start] }} to
+                {{ times[first.conflict.start + first.conflict.duration] }}.
+                @if (match === undefined) {
+                    Try a different room or a shorter duration.
+                }
+            </span>
+            @if (match !== undefined) {
+                <button (click)="acceptTime(match)">
+                    Use {{ times[match] }}
+                </button>
+            }
+        </div>
+    }
+    @if (!confirmed()) {
+        <footer class="row spread wrap">
+            <div aria-live="polite">
+                <strong
+                    >{{ draft.room }} · {{ times[draft.start] }} –
+                    {{ times[finish] }}</strong
+                >
+                <p>
+                    @if (outside() || conflicts_now.length) {
+                        Resolve the conflict to book.
+                    } @else if (series) {
+                        Available on all {{ dates().length }} dates.
+                    } @else {
+                        Available on {{ date_label.format(day()) }}.
+                    }
+                </p>
+            </div>
+            <button
+                #booking_action
+                btn
+                class="primary"
+                [disabled]="outside() || conflicts_now.length > 0"
+                (click)="book()"
+            >
+                <app-icon>today</app-icon>
+                {{ series ? 'Book ' + dates().length + ' dates' : 'Book room' }}
+            </button>
+        </footer>
+    }
+    @if (last(); as saved) {
+        <div class="inline-alert success" role="status">
+            <app-icon class="alert-icon">check</app-icon>
+            <span class="alert-message"
+                >{{ saved.request.room }} booked
+                @if (saved.days.length > 1) {
+                    for {{ saved.days.length }} dates starting
+                } @else {
+                    on
+                }
+                {{ short_date.format(saved.days[0]) }} from
+                {{ times[saved.request.start] }} to
+                {{ times[saved.request.start + saved.request.duration] }}.</span
+            >
+            <button #booking_action (click)="undo()">Undo</button>
+        </div>
+    }
+</section>
+<section class="sheet tips">
+    <div>
+        <h2>Availability</h2>
+        <p>
+            Choose a half-hour slot or use the start time field. Each room shows
+            whether the full duration fits on this day.
+        </p>
+    </div>
+    <div>
+        <h2>Recurring bookings</h2>
+        <p>
+            Try Weekly with the initial time. The second date overlaps a
+            meeting. The suggested time works for the entire series.
+        </p>
+    </div>
+</section>

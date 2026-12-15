@@ -1,0 +1,59 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: var(--pad) clamp(18px, 4cqi, 60px);
+    text-align: center;
+}
+h2 {
+    font: var(--font-section);
+    font-size: clamp(20px, 2.4cqi, 28px);
+}
+.caption {
+    font: var(--font-caption);
+}
+.badge {
+    align-self: center;
+    color: var(--accent);
+    font-size: 56px;
+}
+.done {
+    color: var(--success);
+}
+input {
+    border: 1px solid var(--outline);
+    border-radius: var(--control-radius);
+    box-shadow: var(--shadow-inset);
+    background: var(--inset);
+    font-size: 24px;
+    letter-spacing: 0.5em;
+    text-indent: 0.5em;
+    text-align: center;
+    height: 56px;
+    width: 100%;
+}
+input::placeholder {
+    color: var(--muted);
+    letter-spacing: 0.2em;
+}
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.keypad button {
+    font-size: 20px;
+    padding: 0;
+}
+.keypad button[aria-label='Clear'] {
+    font-size: 16px;
+}
+@container (max-width: 480px) {
+    :host {
+        gap: 12px;
+    }
+    .keypad {
+        gap: 9px;
+    }
+}

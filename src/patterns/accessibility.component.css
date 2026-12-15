@@ -1,0 +1,312 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.workspace {
+    --pad: clamp(16px, 2.2cqi, 26px);
+}
+.tools {
+    gap: 10px 28px;
+}
+.setting,
+.system {
+    font: var(--font-label);
+}
+.system {
+    color: var(--muted);
+    font-size: 13px;
+}
+.demo {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.stage {
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 0 0 0 9px;
+    border-right: 1px solid var(--divider);
+    padding: var(--pad);
+}
+.sample {
+    --control-text: calc(var(--type) * var(--scale) * 1px);
+    --icon-size: calc(var(--icon) * var(--scale) * 1px);
+    font-size: var(--control-text);
+    width: min(100%, 450px);
+    background: var(--surface);
+    border-radius: 10px;
+    border: 1px solid var(--rim);
+    box-shadow: var(--shadow-raised);
+    overflow-wrap: anywhere;
+}
+.sample header,
+.inputs,
+footer {
+    padding: 16px var(--pad);
+}
+.sample header {
+    gap: 14px;
+    border-bottom: 1px solid var(--divider);
+}
+.sample header > div {
+    min-width: 0;
+}
+.sample h2 {
+    font-size: 1.25em;
+    line-height: 1.25;
+}
+.sample header p {
+    margin-top: 3px;
+}
+.sample [hint],
+.sample [error] {
+    margin-top: 5px;
+    font-size: 0.95em;
+}
+.inputs > div {
+    margin-bottom: 10px;
+}
+.sample .choice {
+    width: fit-content;
+    gap: 12px;
+    padding-block: 5px;
+}
+.sample .choice input:focus,
+.sample button:focus {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+.sample button {
+    max-width: 100%;
+    padding-block: 5px;
+}
+.sample footer {
+    border-top: 1px solid var(--divider);
+    text-align: right;
+}
+.sample.reduced {
+    --spring: 0s;
+    --hover: 0s;
+    --press: 0s;
+}
+.sample.reduced button[btn]:is(:hover, :active) {
+    transform: none;
+}
+.guide,
+.checks {
+    padding: var(--pad);
+}
+.guide {
+    align-self: center;
+}
+.guide h2 app-icon {
+    color: var(--muted);
+    font-size: 24px;
+}
+.guide > p,
+.checks h2 + p {
+    margin-top: 6px;
+}
+.guide ol,
+.checks ul {
+    padding: 0;
+    list-style: none;
+}
+.guide ol {
+    margin: 16px 0 20px;
+}
+.step {
+    width: 100%;
+    min-height: max(44px, var(--control-height));
+    padding: 6px 10px;
+    text-align: left;
+    border-radius: var(--control-radius);
+}
+.step .number {
+    flex: none;
+    border: 1px solid var(--divider);
+    background: var(--inset);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: var(--font-label);
+}
+.step span:nth-child(2) {
+    flex: 1;
+    font-weight: 500;
+}
+.step app-icon {
+    color: var(--muted);
+}
+.step:hover {
+    background: var(--inset);
+}
+.step.current {
+    color: var(--accent);
+    background: var(--tint);
+    box-shadow: inset 3px 0 var(--accent);
+}
+.current .number {
+    color: var(--primary-content);
+    background: var(--primary);
+    border-color: var(--primary);
+}
+.feedback {
+    border-radius: 8px;
+    background: var(--inset);
+    padding: 14px 16px;
+    overflow-wrap: anywhere;
+}
+.feedback h3 {
+    font: var(--font-label);
+}
+.feedback p:not(:empty) {
+    margin-top: 6px;
+}
+.feedback [role='status'] {
+    color: var(--text);
+}
+.checks {
+    margin-top: 20px;
+}
+.checks a {
+    font: var(--font-label);
+    color: var(--accent);
+    min-height: var(--control-height);
+    gap: 4px;
+}
+.checks a:hover {
+    text-decoration: underline;
+}
+.checks ul {
+    margin: 18px 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.checks li {
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--divider);
+}
+.swatch-sample {
+    width: 44px;
+    height: 44px;
+    border-radius: 7px;
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--divider);
+    display: grid;
+    place-items: center;
+    flex: none;
+    font-size: 19px;
+    font-weight: 500;
+}
+.outline {
+    width: 26px;
+    height: 20px;
+    border-radius: 4px;
+    border: 2px solid;
+}
+.pair p,
+.result span {
+    font: var(--font-caption);
+}
+.checks strong {
+    font-weight: 500;
+}
+.result {
+    margin-left: auto;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.result span {
+    color: var(--success);
+    justify-content: flex-end;
+    font-weight: 500;
+    gap: 4px;
+}
+.result app-icon {
+    font-size: 16px;
+}
+.result.fail span {
+    color: var(--error);
+}
+@container (max-width: 930px) {
+    .checks ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@container (max-width: 750px) {
+    .demo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .stage {
+        border-right: none;
+        border-bottom: 1px solid var(--divider);
+        border-radius: 0;
+    }
+    .guide {
+        display: flex;
+        flex-direction: column;
+        width: min(100%, 500px);
+        margin-inline: auto;
+    }
+    .feedback {
+        order: -1;
+        margin-bottom: 16px;
+    }
+    .guide ol {
+        margin-bottom: 0;
+    }
+    .bar .tools {
+        display: contents;
+    }
+}
+@container (max-width: 630px) {
+    .checks ul {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .tools > .row {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+@container (max-width: 410px) {
+    .stage {
+        padding: 0;
+        background: var(--surface);
+    }
+    .sample {
+        --pad: 12px;
+        box-shadow: none;
+        border: none;
+    }
+    .sample button {
+        padding-inline: 10px;
+    }
+    .sample header,
+    .sample button {
+        flex-wrap: wrap;
+    }
+    .sample header .badge-icon,
+    .sample button app-icon {
+        display: none;
+    }
+    .segments button {
+        padding-inline: 7px;
+    }
+    .checks li {
+        padding: 10px;
+        gap: 8px;
+    }
+    .step {
+        padding-inline: 4px;
+    }
+}
+@media (forced-colors: active) {
+    .step.current span:nth-child(2) {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}

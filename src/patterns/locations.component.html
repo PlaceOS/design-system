@@ -1,0 +1,451 @@
+<section class="workspace" aria-label="Space finder">
+    <div class="filters row wrap">
+        <app-form-field>
+            <app-icon prefix>domain</app-icon>
+            <app-select aria-label="Building" [(value)]="building">
+                @for (name of buildings; track name) {
+                    <app-option [value]="name">{{ name }}</app-option>
+                }
+            </app-select>
+        </app-form-field>
+        <app-form-field>
+            <app-icon prefix>layers</app-icon>
+            <app-select aria-label="Floor" [(value)]="floor">
+                @for (level of levels; track level) {
+                    <app-option [value]="level">Level {{ level }}</app-option>
+                }
+            </app-select>
+        </app-form-field>
+        <div
+            class="segments"
+            role="group"
+            aria-label="Space type"
+            [style.--count]="3"
+            [style.--index]="kinds.indexOf(kind())"
+        >
+            @for (type of kinds; track type) {
+                <button
+                    [attr.aria-pressed]="kind() === type"
+                    (click)="kind.set(type)"
+                >
+                    {{ type }}
+                </button>
+            }
+        </div>
+        <label class="choice row"
+            ><input
+                type="checkbox"
+                role="switch"
+                [checked]="available()"
+                (change)="available.set(!available())"
+            />Available only</label
+        >
+    </div>
+    <div class="mobile-bar row spread">
+        @if (query() && !list_view()) {
+            <button class="clear-search row" (click)="query.set('')">
+                <app-icon>close</app-icon>Clear search
+            </button>
+        } @else {
+            <span>{{ visible().length }} of {{ spaces().length }} spaces</span>
+        }
+        <div
+            class="segments"
+            role="group"
+            aria-label="Location view"
+            [style.--index]="list_view() ? 1 : 0"
+        >
+            <button
+                [attr.aria-pressed]="!list_view()"
+                (click)="list_view.set(false)"
+            >
+                Map
+            </button>
+            <button
+                [attr.aria-pressed]="list_view()"
+                (click)="list_view.set(true)"
+            >
+                List
+            </button>
+        </div>
+    </div>
+    <div class="panes" [class.list-view]="list_view()">
+        <section class="directory" aria-label="Floor directory">
+            <label class="search">
+                <app-icon>search</app-icon>
+                <input
+                    type="search"
+                    #search
+                    aria-label="Search this floor"
+                    placeholder="Search this floor"
+                    maxlength="60"
+                    [value]="query()"
+                    (input)="query.set(search.value)"
+                />
+            </label>
+            <div class="entries">
+                @for (space of visible(); track space.code; let i = $index) {
+                    @if (!i || space.kind !== visible()[i - 1].kind) {
+                        <h2>{{ space.kind }}</h2>
+                    }
+                    <button
+                        class="entry row spread"
+                        [attr.aria-pressed]="space === selected()"
+                        (click)="selectFromList(space)"
+                    >
+                        <span class="row name">
+                            <app-icon>{{
+                                space.kind === 'Rooms'
+                                    ? 'meeting_room'
+                                    : 'display_settings'
+                            }}</app-icon>
+                            <span
+                                >{{ space.name }}
+                                @if (space.kind === 'Rooms') {
+                                    <small>{{ space.seats }} seats</small>
+                                }
+                            </span>
+                        </span>
+                        <span
+                            class="availability row"
+                            [attr.data-state]="space.status"
+                        >
+                            <span class="symbol"></span>{{ space.status }}
+                        </span>
+                    </button>
+                } @empty {
+                    <div class="empty">
+                        <h2>No matching spaces</h2>
+                        <button btn (click)="clearFilters(); search.focus()">
+                            Clear filters
+                        </button>
+                    </div>
+                }
+            </div>
+        </section>
+        <section class="map" aria-label="Floor plan">
+            <div class="map-bar row spread wrap">
+                <div class="legend row wrap">
+                    @for (state of statuses; track state) {
+                        <span class="availability row" [attr.data-state]="state"
+                            ><span class="symbol"></span>{{ state }}</span
+                        >
+                    }
+                </div>
+                <div class="zoom row">
+                    <button
+                        btn
+                        class="square"
+                        aria-label="Zoom out"
+                        [disabled]="zoom() === 100"
+                        (click)="setZoom(zoom() - 50)"
+                    >
+                        <app-icon>remove</app-icon>
+                    </button>
+                    <button
+                        btn
+                        aria-label="Fit floor plan"
+                        title="Fit floor plan"
+                        (click)="setZoom(100)"
+                    >
+                        {{ zoom() }}%
+                    </button>
+                    <button
+                        btn
+                        class="square"
+                        aria-label="Zoom in"
+                        [disabled]="zoom() === 250"
+                        (click)="setZoom(zoom() + 50)"
+                    >
+                        <app-icon>add</app-icon>
+                    </button>
+                </div>
+            </div>
+            <div
+                #viewport
+                class="viewport"
+                [class.zoomed]="zoom() > 100"
+                (pointerdown)="startPan($event, viewport)"
+                (pointermove)="pan($event, viewport)"
+                [attr.tabindex]="zoom() > 100 ? 0 : null"
+                role="group"
+                [attr.aria-label]="building() + ', level ' + floor() + ' map'"
+            >
+                <div class="plan" [style.width.%]="zoom()">
+                    <svg
+                        viewBox="0 0 800 500"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <defs>
+                            <g id="plan-plant">
+                                <circle r="12" class="pot" />
+                                <path
+                                    d="M0 2 Q-21 1 -14 -12 Q-2 -13 0 2 M0 0 Q-2 -19 10 -16 Q18 -7 0 0 M0 0 Q20 -8 16 6 Q7 12 0 0 M0 0 Q11 16 -2 17 Q-11 11 0 0 M0 0 Q-7 16 -17 8 Q-16 -2 0 0"
+                                    class="leaf"
+                                />
+                            </g>
+                            <g id="plan-chair">
+                                <rect
+                                    x="-13"
+                                    y="-10"
+                                    width="26"
+                                    height="23"
+                                    rx="7"
+                                    class="seat"
+                                />
+                                <rect
+                                    x="-13"
+                                    y="-12"
+                                    width="26"
+                                    height="6"
+                                    rx="3"
+                                    class="furniture"
+                                />
+                            </g>
+                            <g id="plan-desk">
+                                <use
+                                    href="#plan-chair"
+                                    transform="translate(0 -33)"
+                                />
+                                <rect
+                                    x="-54"
+                                    y="-25"
+                                    width="108"
+                                    height="50"
+                                    rx="5"
+                                    class="furniture"
+                                />
+                                <path d="M-43 17h86" class="partition" />
+                            </g>
+                            <g id="plan-door">
+                                <path
+                                    d="M-20 207 V167 A40 40 0 0 1 20 207"
+                                    class="door"
+                                />
+                                <path d="M-20 207 V167" class="partition" />
+                            </g>
+                        </defs>
+                        <rect
+                            class="slab"
+                            x="26"
+                            y="24"
+                            width="748"
+                            height="452"
+                            rx="5"
+                        />
+                        @for (x of room_centres; track x; let i = $index) {
+                            <g [attr.transform]="'translate(' + x + ' 0)'">
+                                <rect
+                                    x="-119"
+                                    y="29"
+                                    width="236"
+                                    height="174"
+                                    rx="2"
+                                    class="room-fill"
+                                    [class.active]="selected() === spaces()[i]"
+                                />
+                                <use
+                                    href="#plan-plant"
+                                    transform="translate(-94 53)"
+                                />
+                                @let wide = spaces()[i].seats > 6;
+                                @for (
+                                    dx of wide ? [-54, -18, 18, 54] : [-28, 28];
+                                    track dx
+                                ) {
+                                    <use
+                                        href="#plan-chair"
+                                        [attr.transform]="
+                                            'translate(' + dx + ' 70)'
+                                        "
+                                    />
+                                    <use
+                                        href="#plan-chair"
+                                        [attr.transform]="
+                                            'translate(' +
+                                            dx +
+                                            ' 155) rotate(180)'
+                                        "
+                                    />
+                                }
+                                <rect
+                                    [attr.x]="wide ? -78 : -56"
+                                    y="79"
+                                    [attr.width]="wide ? 156 : 112"
+                                    height="67"
+                                    rx="17"
+                                    class="furniture"
+                                />
+                                <rect
+                                    x="107"
+                                    y="83"
+                                    width="6"
+                                    height="60"
+                                    rx="3"
+                                    class="screen"
+                                />
+                                <use href="#plan-door" />
+                            </g>
+                        }
+                        <path
+                            d="M26 207H132 M172 207H384 M424 207H632 M672 207H774 M278 24V207 M530 24V207"
+                            class="wall"
+                        />
+                        <path
+                            d="M61 24H242 M315 24H494 M566 24H742 M354 476H745 M774 278V443 M26 54V179"
+                            class="windows"
+                        />
+                        <path
+                            d="M26 285H62 M130 285H166V476 M26 389H166"
+                            class="wall"
+                        />
+                        <rect
+                            class="furniture"
+                            x="44"
+                            y="307"
+                            width="104"
+                            height="64"
+                            rx="4"
+                        />
+                        <path
+                            d="M96 309V370 M64 342l6 -7 6 7 M116 335l6 7 6 -7"
+                            class="partition"
+                        />
+                        <path
+                            d="M44 408H146V458H44Z M59 408V458 M73 408V458 M87 408V458 M101 408V458 M115 408V458 M129 408V458"
+                            class="door"
+                        />
+                        <path
+                            d="M53 433H137 m-8 -7 8 7 -8 7"
+                            class="partition"
+                        />
+                        <rect
+                            class="rug"
+                            x="182"
+                            y="301"
+                            width="108"
+                            height="148"
+                            rx="14"
+                        />
+                        @for (y of [320, 402]; track y) {
+                            <rect
+                                class="seat"
+                                x="197"
+                                [attr.y]="y"
+                                width="78"
+                                height="32"
+                                rx="9"
+                            />
+                            <rect
+                                class="furniture"
+                                x="204"
+                                [attr.y]="y === 320 ? 326 : 402"
+                                width="64"
+                                height="26"
+                                rx="5"
+                            />
+                        }
+                        <circle cx="236" cy="377" r="18" class="furniture" />
+                        <use
+                            href="#plan-plant"
+                            transform="translate(192 281)"
+                        />
+                        <use
+                            href="#plan-plant"
+                            transform="translate(754 456)"
+                        />
+                        <use
+                            href="#plan-plant"
+                            transform="translate(751 268)"
+                        />
+                        @for (x of desk_centres; track x) {
+                            <use
+                                href="#plan-desk"
+                                [attr.transform]="'translate(' + x + ' 318)'"
+                            />
+                            <use
+                                href="#plan-desk"
+                                [attr.transform]="
+                                    'translate(' + x + ' 426) rotate(180)'
+                                "
+                            />
+                        }
+                        <text x="96" y="300">Lifts</text>
+                        <text x="236" y="466">Lounge</text>
+                        @if (show_route() && selected(); as space) {
+                            <path [attr.d]="space.route" class="route" />
+                        }
+                        <circle cx="96" cy="247" r="16" class="halo" />
+                        <circle cx="96" cy="247" r="8" class="pin" />
+                    </svg>
+                    @for (space of visible(); track space.code) {
+                        <button
+                            #marker
+                            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+                            class="marker row"
+                            (keydown)="move($event, space)"
+                            [style.left.%]="space.x / 8"
+                            [style.top.%]="space.y / 5"
+                            [attr.data-state]="space.status"
+                            [attr.aria-label]="space.name + ', ' + space.status"
+                            [attr.aria-pressed]="selected() === space"
+                            (click)="selected.set(space)"
+                        >
+                            <span class="symbol"></span>
+                            <span>{{
+                                space.kind === 'Rooms' ? space.name : space.code
+                            }}</span>
+                        </button>
+                    }
+                </div>
+            </div>
+            @if (!visible().length) {
+                <div class="map-empty row wrap">
+                    <span>No matching spaces</span
+                    ><button btn (click)="clearFilters()">Clear filters</button>
+                </div>
+            }
+        </section>
+    </div>
+    @if (selected(); as space) {
+        <footer>
+            <div class="row wrap spread">
+                <div class="row" role="status" aria-label="Selected space">
+                    <app-icon class="badge-icon" aria-hidden="true">{{
+                        space.kind === 'Rooms'
+                            ? 'meeting_room'
+                            : 'display_settings'
+                    }}</app-icon>
+                    <div>
+                        <div class="row wrap">
+                            <h2>{{ space.name }}</h2>
+                            <span
+                                class="state"
+                                [attr.data-status]="space.status"
+                                >{{ space.status }}</span
+                            >
+                        </div>
+                        <p>
+                            {{ building() }} · Level {{ floor() }} ·
+                            {{ space.seats }}
+                            {{ space.seats === 1 ? 'seat' : 'seats' }}
+                        </p>
+                    </div>
+                </div>
+                <button
+                    btn
+                    class="primary"
+                    [attr.aria-expanded]="show_route()"
+                    (click)="toggleRoute()"
+                >
+                    <app-icon>route</app-icon
+                    >{{ show_route() ? 'Hide route' : 'Show route' }}
+                </button>
+            </div>
+            @if (show_route()) {
+                <p class="directions" role="status">{{ space.directions }}</p>
+            }
+        </footer>
+    }
+</section>

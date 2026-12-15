@@ -1,0 +1,369 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.chooser {
+    margin-bottom: 18px;
+}
+.chooser span,
+.hint,
+.ticks {
+    color: var(--muted);
+    font: var(--font-caption);
+}
+.chooser span {
+    margin-right: 4px;
+}
+.workspace {
+    --pad: clamp(22px, 3.4cqi, 42px);
+    overflow: clip;
+    font-size: var(--control-text);
+    font-variant-numeric: tabular-nums;
+}
+.split {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+}
+.scene,
+.board header {
+    background: #222341 url('./harbour.svg') center / cover;
+    color: white;
+}
+.scene {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 70px;
+    padding: var(--pad);
+    min-height: clamp(410px, 43cqi, 500px);
+}
+.scene img {
+    filter: brightness(0) invert(1);
+}
+.scene strong {
+    font-size: clamp(18px, 2.2cqi, 24px);
+    font-weight: 500;
+}
+.scene h2,
+.board h2 {
+    font-size: clamp(38px, 5.6cqi, 68px);
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+}
+.details {
+    margin-top: 12px;
+    gap: 8px 22px;
+}
+.details span {
+    gap: 7px;
+}
+.details app-icon {
+    font-size: 21px;
+}
+.booking {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 32px;
+    padding: var(--pad);
+}
+.booking h2 {
+    font-size: clamp(30px, 3.9cqi, 46px);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+    color: var(--success);
+}
+.booking h2.occupied {
+    color: var(--info);
+}
+.booking h2 app-icon {
+    font-size: 1em;
+}
+.booking p {
+    margin-top: 5px;
+    font-size: 18px;
+}
+.booking [role='status'] {
+    border-bottom: 1px solid var(--divider);
+    padding-bottom: 24px;
+}
+h3,
+legend {
+    font-size: 18px;
+    font-weight: 550;
+}
+legend {
+    margin-bottom: 12px;
+}
+.durations,
+.booking-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.booking-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.booking-actions button {
+    padding: 0 6px;
+}
+.durations label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 58px;
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: var(--control-radius);
+    font-weight: 500;
+}
+.durations label:has(:checked) {
+    background: var(--tint);
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--accent);
+}
+.durations label:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+}
+.durations input {
+    margin: 0;
+    width: 17px;
+    height: 17px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+button.book {
+    font-size: 18px;
+    min-height: 56px;
+}
+.schedule {
+    border-top: 1px solid var(--divider);
+    padding: 22px var(--pad);
+}
+.schedule p {
+    font: var(--font-body);
+}
+.schedule app-icon {
+    font-size: 20px;
+}
+.track {
+    margin: 20px 0 12px;
+    height: 24px;
+    border-radius: 5px;
+    background: var(--success-surface);
+    position: relative;
+}
+.track span {
+    position: absolute;
+    inset-block: 0;
+}
+.past {
+    background: var(--inset);
+    width: 12.5%;
+    border-radius: 5px 0 0 5px;
+}
+.reserved,
+.current {
+    width: 25%;
+    left: 50%;
+    background: var(--info-surface);
+    border-left: 3px solid var(--info);
+}
+.current,
+.now {
+    left: 12.5%;
+}
+.track .now {
+    width: 2px;
+    inset-block: -6px;
+    background: var(--primary);
+    transform: translateX(-1px);
+}
+.now::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: -2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+}
+.ticks {
+    display: grid;
+    grid-template-columns: 0.5fr 1fr 1fr 1fr 0.5fr;
+    text-align: center;
+    gap: 0;
+    white-space: nowrap;
+}
+.ticks span:first-child {
+    text-align: left;
+}
+.ticks span:last-child {
+    text-align: right;
+}
+.hint,
+.playback {
+    margin-top: 16px;
+}
+.board header {
+    background-position: center 44%;
+    background-image:
+        linear-gradient(90deg, #13142ee6, #13142e45 50%, #13142ee6),
+        url('./harbour.svg');
+}
+.board header,
+.entry {
+    padding: 24px var(--pad);
+}
+.board header p {
+    color: white;
+    font-size: 21px;
+}
+.board header strong {
+    font-size: clamp(22px, 4cqi, 46px);
+    font-weight: 500;
+}
+.entry + .entry {
+    border-top: 1px solid var(--divider);
+}
+.entry h3 {
+    font-size: clamp(24px, 3.3cqi, 36px);
+}
+.entry p {
+    font-size: 18px;
+}
+.entry strong {
+    justify-content: flex-end;
+    font-size: clamp(21px, 2.8cqi, 32px);
+    font-weight: 500;
+    color: var(--success);
+}
+.entry app-icon {
+    font-size: 1.1em;
+}
+.entry [data-status='In use'] {
+    color: var(--info);
+}
+.entry [data-status='Offline'] {
+    color: var(--error);
+}
+.entry div + div p {
+    text-align: right;
+}
+.playback p {
+    margin-right: auto;
+}
+@container (max-width: 810px) {
+    .chooser span {
+        display: none;
+    }
+    .chooser .segments {
+        width: 100%;
+    }
+    .durations {
+        gap: 6px;
+    }
+    .durations label {
+        gap: 5px;
+    }
+}
+@container (max-width: 700px) {
+    .split {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .scene {
+        min-height: clamp(275px, 69cqi, 410px);
+        background-image:
+            linear-gradient(
+                #14183088,
+                transparent 25%,
+                transparent 55%,
+                #141830ee
+            ),
+            url('./harbour.svg');
+    }
+    .scene.reception {
+        min-height: 0;
+        gap: 14px;
+        background-image:
+            linear-gradient(90deg, #13142ed9, #13142e59), url('./harbour.svg');
+    }
+    .reception .details {
+        margin-top: 4px;
+    }
+    .reception h2 {
+        font-size: 26px;
+    }
+    .booking {
+        gap: 20px;
+    }
+    .booking [role='status'] {
+        padding-bottom: 16px;
+    }
+    .chooser .segments button {
+        padding-inline: 2px;
+        font-size: 13px;
+    }
+}
+@container (max-width: 480px) {
+    .workspace {
+        --pad: 16px;
+    }
+    .chooser .segments button {
+        min-height: 48px;
+        line-height: 1.2;
+    }
+    .details {
+        font-size: 14px;
+        gap: 4px 10px;
+    }
+    .details span {
+        gap: 4px;
+    }
+    .scene img {
+        width: 94px;
+    }
+    .playback p {
+        width: 100%;
+    }
+    .playback button {
+        flex: 1;
+        padding-inline: 6px;
+    }
+    .ticks {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+    .ticks span:nth-child(even) {
+        display: none;
+    }
+    .entry {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .entry strong {
+        justify-content: flex-start;
+    }
+    .entry div + div p {
+        text-align: left;
+    }
+    .entry div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+}
+@container (max-width: 374px) {
+    .durations label {
+        flex-direction: column;
+        font-size: 14px;
+    }
+    .booking-actions {
+        grid-template-columns: 1fr;
+    }
+}

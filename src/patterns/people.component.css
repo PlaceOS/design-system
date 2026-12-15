@@ -1,0 +1,256 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    --pad: 20px;
+}
+.workspace header,
+.filters,
+.note,
+.limit {
+    padding: 16px var(--pad);
+}
+header p,
+small,
+.note,
+.hint,
+.limit {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+.filters {
+    padding-top: 0;
+}
+.search {
+    min-width: 0;
+    flex: 1;
+    max-width: 360px;
+}
+.search app-icon,
+input::placeholder,
+app-icon[prefix],
+.locked,
+.source app-icon,
+.menu {
+    color: var(--muted);
+}
+table {
+    border-spacing: 0;
+    width: 100%;
+    text-align: left;
+    font-size: var(--control-text);
+}
+th,
+td {
+    padding: 10px var(--pad);
+    border-top: 1px solid var(--divider);
+}
+th {
+    font-weight: 500;
+}
+thead th {
+    padding-block: 0;
+    height: var(--control-height);
+    background: var(--canvas);
+    font-size: max(13px, var(--control-text) - 1px);
+    color: var(--muted);
+}
+@container (width > 810px) {
+    tbody th {
+        width: 38%;
+    }
+}
+tbody tr:hover {
+    background: var(--canvas);
+}
+.details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+small {
+    display: block;
+}
+.you {
+    display: inline-block;
+    font-size: 12px;
+    padding: 0 6px;
+    margin-left: 4px;
+    background: var(--inset);
+    color: var(--muted);
+    border-radius: 5px;
+}
+.source .row {
+    gap: 6px;
+}
+.source app-icon,
+.locked app-icon,
+.note app-icon {
+    --icon-size: 18px;
+}
+.state.pending {
+    background: var(--warning-surface);
+    color: var(--warning);
+}
+.menu {
+    width: 1%;
+    padding-left: 0;
+    text-align: right;
+}
+.locked {
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    vertical-align: middle;
+}
+.cdk-menu button.remove {
+    color: var(--error);
+}
+.empty {
+    text-align: center;
+    padding: 24px 8px;
+}
+.empty h3 {
+    font: var(--font-label);
+}
+.note {
+    border-top: 1px solid var(--divider);
+}
+.guide {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 20px;
+}
+.guide h2 {
+    font-size: 16px;
+    gap: 6px;
+}
+.guide app-icon {
+    color: var(--accent);
+}
+.guide p,
+#role-details {
+    margin-top: 6px;
+}
+.editor-body {
+    grid-template-columns: minmax(0, 1fr);
+}
+footer {
+    justify-content: flex-end;
+}
+app-option .identity {
+    padding-block: 6px;
+}
+@container (701px <= width <= 810px) {
+    th,
+    td {
+        padding-inline: 10px;
+    }
+    th:first-child {
+        padding-left: var(--pad);
+    }
+    td:last-child {
+        padding-right: var(--pad);
+    }
+}
+@container (max-width: 700px) {
+    .workspace {
+        --pad: 16px;
+    }
+    .guide {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+    thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+    }
+    table,
+    tbody {
+        display: block;
+    }
+    tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--control-height);
+        gap: 8px;
+        padding: 14px var(--pad);
+        border-top: 1px solid var(--divider);
+    }
+    tbody th,
+    tbody td {
+        padding: 0;
+        border: 0;
+    }
+    .menu {
+        grid-area: 1/2;
+        width: auto;
+    }
+    .role,
+    .source {
+        grid-column: 1;
+        align-self: center;
+    }
+    .source {
+        grid-column: 1 / -1;
+        font-size: 13px;
+        color: var(--muted);
+    }
+    .status-cell {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+        text-align: right;
+    }
+    .role {
+        font-weight: 500;
+    }
+    .empty {
+        grid-column: 1/-1;
+    }
+    .source,
+    .role {
+        margin-left: calc(var(--control-height) + 10px);
+    }
+}
+@container (max-width: 565px) {
+    .search,
+    .segments,
+    .actions {
+        flex: 1 0 100%;
+        max-width: none;
+    }
+    .actions {
+        justify-content: space-between;
+    }
+    .segments button {
+        padding-inline: 2px;
+    }
+}
+@container (max-width: 340px) {
+    .workspace {
+        --pad: 12px;
+    }
+    .actions button[btn] {
+        padding-inline: 8px;
+    }
+    app-avatar {
+        width: 32px;
+        height: 32px;
+    }
+    .role,
+    .source {
+        margin-left: 42px;
+    }
+    .search {
+        padding-inline: 8px;
+    }
+}
+@media (max-width: 370px) {
+    .editor footer button[btn] {
+        flex: 1 1 100%;
+    }
+}

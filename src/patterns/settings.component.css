@@ -1,0 +1,257 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.workspace {
+    --pad: 24px;
+}
+header,
+footer {
+    padding: 16px var(--pad);
+}
+header {
+    border-bottom: 1px solid var(--divider);
+}
+header p,
+.rule p,
+.booking p,
+.defaults p,
+.save-state p {
+    color: var(--muted);
+    font: var(--font-caption);
+}
+.layout-settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 34%);
+}
+.settings-panel {
+    padding: 10px var(--pad) 20px;
+    min-width: 0;
+}
+[role='tabpanel'] > p {
+    margin: 20px 0 2px;
+}
+.rule:not([hidden]) {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(195px, 38%);
+    gap: 16px;
+    padding: 22px 0;
+}
+.rule + .rule,
+.choice {
+    border-top: 1px solid var(--divider);
+}
+.rule .wrap {
+    gap: 7px;
+}
+.name,
+.choice {
+    font-size: var(--control-text);
+    font-weight: 500;
+}
+.rule p {
+    margin-top: 5px;
+}
+.origin,
+.count {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 5px;
+    color: var(--muted);
+    background: var(--inset);
+}
+.origin.custom,
+.count {
+    color: var(--info);
+    background: var(--info-surface);
+}
+.value p {
+    gap: 5px;
+    --icon-size: 16px;
+}
+button.advanced {
+    padding: 12px 0;
+    font-size: var(--control-text);
+    font-weight: 500;
+    width: 100%;
+    gap: 6px;
+    border-top: 1px solid var(--divider);
+}
+button.advanced:hover {
+    color: var(--accent);
+}
+.advanced + .rule {
+    padding: 6px 0 12px;
+}
+.choice {
+    padding: 18px 0;
+}
+p + .choice {
+    margin-top: 20px;
+}
+aside {
+    border-left: 1px solid var(--divider);
+    background: var(--canvas);
+    padding: var(--pad);
+}
+h3 {
+    font: var(--font-label);
+    gap: 7px;
+}
+h3 app-icon,
+.booking p app-icon {
+    color: var(--muted);
+}
+.booking {
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    margin-block: 14px 16px;
+}
+.room {
+    border-bottom: 1px solid var(--divider);
+    padding-bottom: 14px;
+}
+strong {
+    font-weight: 550;
+}
+h4 {
+    font-size: 17px;
+    letter-spacing: -0.3px;
+    font-weight: 550;
+    margin: 14px 0 7px;
+}
+.booking > p {
+    --icon-size: 17px;
+    gap: 6px;
+    margin-top: 4px;
+}
+.booking .time {
+    color: var(--text);
+}
+dl {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--divider);
+    font: var(--font-caption);
+}
+dt {
+    color: var(--muted);
+}
+dd {
+    margin: 0;
+    font-weight: 500;
+}
+button.link {
+    padding: 0;
+    color: var(--accent);
+    font-weight: 500;
+    min-height: var(--control-height);
+}
+button.link:enabled:hover {
+    text-decoration: underline;
+}
+button.link:disabled {
+    color: var(--muted);
+}
+footer {
+    border-top: 1px solid var(--divider);
+}
+.save-state {
+    min-width: 0;
+    flex: 1 1 220px;
+}
+.save-state .row {
+    gap: 7px;
+}
+.save-state span.row {
+    color: var(--muted);
+}
+.save-state app-icon {
+    color: var(--success);
+}
+.dot {
+    border-radius: 50%;
+    background: var(--primary);
+    width: 8px;
+    height: 8px;
+}
+.actions {
+    margin-left: auto;
+}
+@container (max-width: 890px) {
+    .workspace {
+        --pad: 16px;
+    }
+    .layout-settings {
+        grid-template-columns: minmax(0, 1fr) 278px;
+    }
+    .rule:not([hidden]) {
+        gap: 10px;
+        grid-template-columns: minmax(0, 1fr) 185px;
+    }
+}
+@container (max-width: 740px) {
+    .layout-settings {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    aside {
+        border-left: 0;
+        border-top: 1px solid var(--divider);
+    }
+    .defaults {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .booking {
+        margin-block: 10px;
+    }
+}
+@container (max-width: 480px) {
+    .rule:not([hidden]) {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 16px 0;
+    }
+    .settings-panel :is(app-select, button, input) {
+        scroll-margin-block: calc(var(--header) + 16px) 170px;
+    }
+    .settings-panel {
+        padding-block: 6px;
+    }
+    header button[btn] {
+        width: var(--control-height);
+        padding: 0;
+    }
+    header button span {
+        display: none;
+    }
+    footer.pending {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        background: var(--surface);
+        border-radius: 0 0 10px 10px;
+    }
+    .actions {
+        width: 100%;
+    }
+    .actions button[btn] {
+        flex: auto;
+    }
+}
+@container (max-width: 340px) {
+    .workspace {
+        --pad: 12px;
+    }
+    .actions button[btn] {
+        padding-inline: 8px;
+    }
+}

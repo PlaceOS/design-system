@@ -1,0 +1,492 @@
+<section class="workspace" aria-label="Room controls">
+    <header class="row spread wrap">
+        <div class="row">
+            <div class="room-icon"><app-icon>meeting_room</app-icon></div>
+            <div>
+                <div class="row wrap">
+                    <h2>{{ room.name }}</h2>
+                    <span
+                        class="state"
+                        role="status"
+                        [attr.data-state]="status().tone"
+                        >{{ status().label }}</span
+                    >
+                </div>
+                <p>{{ room.building }} · Level {{ room.floor }}</p>
+            </div>
+        </div>
+        <div role="group" aria-label="Room scene" class="scenes row">
+            @for (scene of scenes; track scene.name) {
+                <button
+                    btn
+                    [attr.aria-pressed]="active_scene() === scene"
+                    (click)="applyScene(scene)"
+                >
+                    <app-icon>{{ scene.icon }}</app-icon
+                    >{{ scene.name }}
+                </button>
+            }
+        </div>
+    </header>
+    <div class="panel">
+        @for (column of columns; track $index) {
+            <div class="column">
+                @for (device of column; track device.name) {
+                    <section
+                        [class.display]="device.name === 'Display'"
+                        [attr.aria-label]="device.name"
+                        [attr.aria-busy]="device.state() === 'pending'"
+                    >
+                        <div class="row spread wrap">
+                            <h3 class="row">
+                                <app-icon>{{ device.icon }}</app-icon
+                                >{{ device.name }}
+                                @if (device.state() === 'pending') {
+                                    <app-spinner
+                                        diameter="16"
+                                        [label]="'Updating ' + device.name"
+                                    />
+                                }
+                            </h3>
+                            @switch (device.name) {
+                                @case ('Audio') {
+                                    <button
+                                        btn
+                                        [class.active]="audio.value().muted"
+                                        (click)="
+                                            audio.change({
+                                                muted: !audio.value().muted,
+                                            })
+                                        "
+                                    >
+                                        <app-icon>{{
+                                            audio.value().muted
+                                                ? 'volume_off'
+                                                : 'volume_up'
+                                        }}</app-icon>
+                                        {{
+                                            audio.value().muted
+                                                ? 'Unmute'
+                                                : 'Mute'
+                                        }}
+                                    </button>
+                                }
+                                @case ('Blinds') {
+                                    @if (blinds.state() === 'offline') {
+                                        <span
+                                            class="state"
+                                            data-status="Offline"
+                                            >Offline</span
+                                        >
+                                    } @else {
+                                        <span
+                                            >{{ blinds.value().level }}%
+                                            open</span
+                                        >
+                                    }
+                                }
+                                @case ('Climate') {
+                                    <p>Room 23°C</p>
+                                }
+                                @default {
+                                    @let on = device.value().on;
+                                    <label class="choice">
+                                        {{ on ? 'On' : 'Off' }}
+                                        <input
+                                            type="checkbox"
+                                            role="switch"
+                                            [attr.aria-label]="
+                                                device.name + ' power'
+                                            "
+                                            [checked]="on"
+                                            (change)="
+                                                device.change({ on: !on })
+                                            "
+                                        />
+                                    </label>
+                                }
+                            }
+                        </div>
+                        @switch (device.name) {
+                            @case ('Display') {
+                                <div class="preview" aria-hidden="true">
+                                    <ng-container
+                                        [ngTemplateOutlet]="preview"
+                                    />
+                                </div>
+                                <div class="source row spread wrap">
+                                    <span id="input-source">Input source</span>
+                                    <app-form-field>
+                                        <app-icon prefix>{{
+                                            display.value().source ===
+                                            'Wireless'
+                                                ? 'cast'
+                                                : display.value().source ===
+                                                    'Room PC'
+                                                  ? 'computer'
+                                                  : 'settings_input_hdmi'
+                                        }}</app-icon>
+                                        <app-select
+                                            aria-labelledby="input-source"
+                                            [disabled]="!display.value().on"
+                                            [value]="display.value().source"
+                                            (valueChange)="
+                                                display.change({
+                                                    source: $event,
+                                                })
+                                            "
+                                        >
+                                            @for (
+                                                scene of scenes;
+                                                track scene.source
+                                            ) {
+                                                <app-option
+                                                    [value]="scene.source"
+                                                    >{{
+                                                        scene.source
+                                                    }}</app-option
+                                                >
+                                            }
+                                        </app-select>
+                                    </app-form-field>
+                                </div>
+                            }
+                            @case ('Climate') {
+                                @let target = climate.value().target;
+                                <div class="temperature row spread">
+                                    <button
+                                        btn
+                                        class="square"
+                                        aria-label="Decrease temperature"
+                                        [disabled]="target <= 18"
+                                        (click)="
+                                            climate.change({
+                                                target: target - 0.5,
+                                            })
+                                        "
+                                    >
+                                        <app-icon>remove</app-icon>
+                                    </button>
+                                    <div>
+                                        <output aria-label="Target temperature"
+                                            >{{ target }}°C</output
+                                        >
+                                        <p>Target temperature</p>
+                                    </div>
+                                    <button
+                                        btn
+                                        class="square"
+                                        aria-label="Increase temperature"
+                                        [disabled]="target >= 26"
+                                        (click)="
+                                            climate.change({
+                                                target: target + 0.5,
+                                            })
+                                        "
+                                    >
+                                        <app-icon>add</app-icon>
+                                    </button>
+                                </div>
+                            }
+                            @default {
+                                @let is_blinds = device.name === 'Blinds';
+                                @let is_lighting = device.name === 'Lighting';
+                                @let level = device.value().level;
+                                @let label =
+                                    is_blinds
+                                        ? 'Blinds opening'
+                                        : is_lighting
+                                          ? 'Brightness'
+                                          : 'Volume';
+                                @let inactive =
+                                    device.state() === 'offline' ||
+                                    (is_lighting && !lights.value().on);
+                                <div class="range" [class.inactive]="inactive">
+                                    @if (!is_blinds) {
+                                        <div class="row spread">
+                                            <span>{{ label }}</span
+                                            ><strong>{{ level }}%</strong>
+                                        </div>
+                                    }
+                                    <input
+                                        #slider
+                                        type="range"
+                                        [attr.aria-label]="label"
+                                        [attr.aria-valuetext]="level + '%'"
+                                        [min]="is_lighting ? 1 : 0"
+                                        max="100"
+                                        [value]="level"
+                                        [style.--level]="level + '%'"
+                                        [disabled]="inactive"
+                                        (input)="
+                                            device.change({
+                                                level: slider.valueAsNumber,
+                                            })
+                                        "
+                                    />
+                                </div>
+                                @if (is_blinds) {
+                                    <div class="row endpoints">
+                                        <button
+                                            btn
+                                            [disabled]="
+                                                blinds.state() === 'offline' ||
+                                                level === 0
+                                            "
+                                            (click)="
+                                                blinds.change({ level: 0 })
+                                            "
+                                        >
+                                            <app-icon
+                                                >keyboard_arrow_down</app-icon
+                                            >Close
+                                        </button>
+                                        <button
+                                            btn
+                                            [disabled]="
+                                                blinds.state() === 'offline' ||
+                                                level === 100
+                                            "
+                                            (click)="
+                                                blinds.change({ level: 100 })
+                                            "
+                                        >
+                                            <app-icon
+                                                >keyboard_arrow_up</app-icon
+                                            >Open
+                                        </button>
+                                    </div>
+                                }
+                            }
+                        }
+                        @if (device.state() === 'failed') {
+                            <div class="inline-alert error" role="alert">
+                                <app-icon class="alert-icon">error</app-icon>
+                                <span class="alert-message"
+                                    >{{ device.name }} did not respond. Previous
+                                    settings restored.</span
+                                >
+                                <button (click)="device.retry()">Retry</button>
+                            </div>
+                        }
+                        @if (device.state() === 'offline') {
+                            <div class="inline-alert warning" role="status">
+                                <app-icon class="alert-icon"
+                                    >cloud_off</app-icon
+                                >
+                                <span class="alert-message"
+                                    >Scenes will skip the blinds.</span
+                                >
+                                <button (click)="blinds.setOffline(false)">
+                                    Reconnect
+                                </button>
+                            </div>
+                        }
+                    </section>
+                }
+            </div>
+        }
+    </div>
+</section>
+<footer class="row wrap">
+    <h3 class="row"><app-icon>science</app-icon>Simulation</h3>
+    <label class="choice"
+        ><input
+            type="checkbox"
+            role="switch"
+            [checked]="fail_next()"
+            (change)="fail_next.set(!fail_next())"
+        />Fail next command</label
+    >
+    <label class="choice"
+        ><input
+            type="checkbox"
+            role="switch"
+            [checked]="blinds.state() === 'offline'"
+            (change)="blinds.setOffline(blinds.state() !== 'offline')"
+        />Blinds offline</label
+    >
+    <button btn class="quiet" (click)="reset()">
+        <app-icon>refresh</app-icon>Reset
+    </button>
+</footer>
+
+<ng-template #preview>
+    <svg viewBox="0 0 520 220" focusable="false">
+        <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#91bbe9" />
+                <stop offset="1" stop-color="#f9d9cc" />
+            </linearGradient>
+            <linearGradient id="wall" x2="0" y2="1">
+                <stop stop-color="#b2b7d0" />
+                <stop offset="1" stop-color="#e4dfe2" />
+            </linearGradient>
+            <linearGradient id="beam" x2="0" y2="1">
+                <stop stop-color="#fff7cd" />
+                <stop offset="1" stop-color="#fff7cd" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="screen" x2="1" y2="1">
+                <stop stop-color="#333365" />
+                <stop offset="1" stop-color="#181939" />
+            </linearGradient>
+            <pattern
+                id="windows"
+                width="10"
+                height="12"
+                patternUnits="userSpaceOnUse"
+            >
+                <rect width="5" height="7" fill="#fff" opacity=".35" />
+            </pattern>
+            <pattern
+                id="slats"
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+            >
+                <rect width="6" height="6" fill="#8b8fae" />
+                <rect width="6" height="4" fill="#b6b9ce" />
+            </pattern>
+            <g id="chair">
+                <rect width="62" height="59" rx="13" fill="#2d3657" />
+                <rect
+                    x="5"
+                    y="2"
+                    width="57"
+                    height="55"
+                    rx="11"
+                    fill="#48567c"
+                />
+                <path
+                    d="M12 11H55"
+                    stroke="#677aa2"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                />
+            </g>
+        </defs>
+        <rect width="520" height="220" fill="url(#wall)" />
+        <path d="M0 0H520V18H0Z" fill="#9096b2" />
+        <path d="M0 177H520V220H0Z" fill="#989cba" />
+        <path d="M0 177H520" stroke="#727998" stroke-width="6" />
+        <!-- The window uses the blind opening, from fully closed to fully open. -->
+        <rect x="342" width="178" height="178" fill="url(#sky)" />
+        <circle cx="465" cy="78" r="21" fill="#ffefc7" />
+        <path
+            d="M342 110H375V85H405V121H444V98H483V79H520V178H342Z"
+            fill="#939bc1"
+        />
+        <path
+            d="M342 134H361V112H392V149H416V100H445V136H475V122H520V178H342Z"
+            fill="#66769e"
+        />
+        <path
+            d="M342 134H361V112H392V149H416V100H445V136H475V122H520V178H342Z"
+            fill="url(#windows)"
+        />
+        <path
+            d="M342 0V177H520M431 0V177"
+            fill="none"
+            stroke="#424967"
+            stroke-width="7"
+        />
+        <rect
+            x="339"
+            width="181"
+            [attr.height]="10 + (100 - blinds.value().level) * 1.7"
+            fill="url(#slats)"
+        />
+        <rect x="337" width="183" height="11" fill="#363f61" />
+        <g [attr.opacity]="lights.value().on ? lights.value().level / 100 : 0">
+            <path
+                d="M53 17H93L177 176H-31ZM250 17H290L374 176H166Z"
+                fill="url(#beam)"
+            />
+            <path
+                d="M53 17H93M250 17H290"
+                stroke="#fff9d2"
+                stroke-width="5"
+                stroke-linecap="round"
+            />
+        </g>
+        <rect
+            x="92"
+            y="45"
+            width="163"
+            height="94"
+            rx="5"
+            fill="#737593"
+            opacity=".4"
+        />
+        <rect x="90" y="40" width="163" height="94" rx="5" fill="#191f38" />
+        <rect x="278" y="56" width="34" height="52" fill="#555776" />
+        <rect x="281" y="59" width="28" height="46" fill="#f5e9dd" />
+        <circle cx="295" cy="77" r="10" fill="#ec876c" />
+        <path d="M281 101V83Q299 83 299 101" fill="#546f7c" />
+        <path d="M287 101Q287 87 309 87V101" fill="#d4aa7b" />
+        <rect x="79" y="150" width="190" height="30" rx="2" fill="#99706a" />
+        <path d="M80 149H268" stroke="#d4a582" stroke-width="6" />
+        <rect x="134" y="140" width="74" height="6" rx="3" fill="#343b52" />
+        <path
+            d="M38 152Q39 112 16 85M38 152Q33 110 52 75M38 152Q41 136 66 116"
+            stroke="#224353"
+            stroke-width="3"
+            fill="none"
+        />
+        <path
+            d="M35 125Q-5 115 4 76Q35 79 35 125M38 116Q28 65 66 59Q70 92 38 116"
+            fill="#26726e"
+        />
+        <path
+            d="M38 146Q41 106 80 107Q75 133 38 146M35 146Q7 143 1 118Q30 120 35 146"
+            fill="#325661"
+        />
+        <path d="M15 145H61L55 190H21Z" fill="#f4e4d9" />
+        <path d="M46 145H61L55 190H41Z" fill="#c8b9bb" />
+        <use href="#chair" x="105" y="156" />
+        <use href="#chair" x="200" y="156" />
+        <use href="#chair" x="295" y="156" />
+        <use href="#chair" x="390" y="156" />
+        <path d="M114 175H450L510 210V220H54V210Z" fill="#a27368" />
+        <path d="M114 175H450L510 210H54Z" fill="#e3af8f" />
+        <path d="M265 185H301L307 194H259Z" fill="#3d435e" />
+        <path d="M269 186H297L300 191H266Z" fill="#899abc" />
+        <use href="#chair" x="86" y="193" />
+        <use href="#chair" x="205" y="193" />
+        <use href="#chair" x="324" y="193" />
+        <use href="#chair" x="443" y="193" />
+        <rect
+            width="520"
+            height="220"
+            fill="#151932"
+            [attr.opacity]="
+                0.68 -
+                (lights.value().on ? lights.value().level * 0.0055 : 0) -
+                blinds.value().level * 0.0013
+            "
+        />
+        @if (display.value().on) {
+            <rect
+                x="94"
+                y="44"
+                width="155"
+                height="86"
+                rx="2"
+                fill="url(#screen)"
+            />
+            <path d="M94 103Q132 87 185 113T249 101V130H94Z" fill="#554897" />
+            <path d="M94 122Q145 139 196 112T249 83V130H94Z" fill="#b83175" />
+            <path d="M149 130Q199 111 249 112V130Z" fill="#e56598" />
+            <text
+                x="171"
+                y="86"
+                fill="white"
+                text-anchor="middle"
+                font-size="16"
+                font-weight="500"
+            >
+                {{ display.value().source }}
+            </text>
+        }
+    </svg>
+</ng-template>

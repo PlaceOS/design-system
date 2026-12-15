@@ -1,0 +1,157 @@
+<div class="dashboard-header row wrap">
+    <ng-content />
+    @if (!editing()) {
+        <button #edit_button btn class="primary" (click)="edit()">
+            <app-icon>edit</app-icon>Edit layout
+        </button>
+    }
+</div>
+@if (editing()) {
+    <div class="dashboard-actions row wrap">
+        <button
+            #add_button
+            btn
+            [cdkMenuTriggerFor]="picker"
+            [disabled]="!available().length"
+        >
+            <app-icon>add</app-icon>Add widget<app-icon>expand_more</app-icon>
+        </button>
+        <ng-template #picker>
+            <div cdkMenu aria-label="Available widgets">
+                @for (widget of available(); track widget) {
+                    <button cdkMenuItem (cdkMenuItemTriggered)="add(widget)">
+                        {{ widget.name() }}
+                    </button>
+                }
+            </div>
+        </ng-template>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+        <div class="row">
+            <button btn (click)="finish(false)">Cancel</button>
+            <button
+                btn
+                class="primary"
+                [disabled]="!layout().length"
+                (click)="finish(true)"
+            >
+                Save layout
+            </button>
+        </div>
+    </div>
+    <p class="instruction">
+        Drag a handle or use the arrows to move a widget. Widths apply when the
+        columns fit.
+    </p>
+}
+<div class="cdk-visually-hidden" role="status">{{ announcement() }}</div>
+<div
+    class="board"
+    role="list"
+    aria-label="Dashboard widgets"
+    cdkDropList
+    cdkDropListOrientation="mixed"
+    [cdkDropListDisabled]="!editing()"
+    (cdkDropListDropped)="
+        $event.isPointerOverContainer &&
+            move($event.previousIndex, $event.currentIndex)
+    "
+>
+    @for (item of layout(); track item.widget; let i = $index) {
+        @let name = item.widget.name();
+        <div
+            #tile
+            cdkDrag
+            class="workspace tile"
+            [class.editing]="editing()"
+            role="listitem"
+            [attr.tabindex]="editing() ? -1 : null"
+            [attr.aria-label]="name"
+            [style.--span]="item.width"
+        >
+            @if (editing()) {
+                <div
+                    class="tools row"
+                    role="group"
+                    [attr.aria-label]="name + ' layout'"
+                >
+                    <span cdkDragHandle class="handle" [title]="'Drag ' + name"
+                        ><app-icon>drag_indicator</app-icon></span
+                    >
+                    <button
+                        btn
+                        class="quiet square earlier"
+                        [disabled]="$first"
+                        [attr.aria-label]="'Move ' + name + ' earlier'"
+                        title="Move earlier"
+                        (click)="move(i, i - 1, true)"
+                    >
+                        <app-icon>arrow_upward</app-icon>
+                    </button>
+                    <button
+                        btn
+                        class="quiet square later"
+                        [disabled]="$last"
+                        [attr.aria-label]="'Move ' + name + ' later'"
+                        title="Move later"
+                        (click)="move(i, i + 1, true)"
+                    >
+                        <app-icon>arrow_downward</app-icon>
+                    </button>
+                    <app-form-field>
+                        <app-select
+                            [attr.aria-label]="name + ' width'"
+                            [value]="item.width"
+                            (valueChange)="resize(item, $event)"
+                        >
+                            @for (size of widths; track size) {
+                                <app-option [value]="size"
+                                    >{{ size }}
+                                    {{
+                                        size === 1 ? 'col' : 'cols'
+                                    }}</app-option
+                                >
+                            }
+                        </app-select>
+                    </app-form-field>
+                    <button
+                        btn
+                        class="quiet square destructive"
+                        [attr.aria-label]="'Remove ' + name"
+                        title="Remove widget"
+                        (click)="remove(i)"
+                    >
+                        <app-icon>close</app-icon>
+                    </button>
+                </div>
+            }
+            <ng-container [ngTemplateOutlet]="item.widget.template" />
+            <div *cdkDragPreview class="workspace preview row">
+                <app-icon>drag_indicator</app-icon>{{ name }}
+            </div>
+        </div>
+    }
+</div>
+@if (!layout().length) {
+    <div class="workspace empty">
+        <h2>No widgets</h2>
+        <p>Add a widget or reset the layout before saving.</p>
+    </div>
+}
+<section class="sheet guidance">
+    <div>
+        <h2>Widget order</h2>
+        <p>
+            Put the most important information first. On small screens, widgets
+            stack in the same order.
+        </p>
+    </div>
+    <div>
+        <h2>Layout changes</h2>
+        <p>
+            Use Cancel to discard edits. Save layout keeps your changes until
+            you leave this example.
+        </p>
+    </div>
+</section>

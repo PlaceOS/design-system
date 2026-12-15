@@ -1,0 +1,33 @@
+<div class="dialog confirmation">
+    <div class="row">
+        <app-icon class="badge-icon" [class.alert]="data.danger">{{
+            data.danger ? 'warning' : 'info'
+        }}</app-icon>
+        <h2>{{ data.title }}</h2>
+    </div>
+    <p id="confirmation-description">{{ data.description }}</p>
+    @if (data.items; as items) {
+        <ul aria-label="Affected rooms">
+            @for (room of items; track room.name) {
+                <li class="row spread">
+                    {{ room.name }}
+                    <span class="state" [attr.data-status]="room.status">{{
+                        room.status
+                    }}</span>
+                </li>
+            }
+        </ul>
+    }
+    <footer class="row wrap">
+        <button btn [appDialogClose]="false">
+            {{ data.cancel || 'Cancel' }}
+        </button>
+        <button
+            btn
+            [class]="data.danger ? 'danger' : 'primary'"
+            [appDialogClose]="true"
+        >
+            {{ data.action }}
+        </button>
+    </footer>
+</div>

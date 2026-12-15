@@ -1,0 +1,69 @@
+@if (warning()) {
+    <app-icon class="badge">timer</app-icon>
+    <h2>Still there?</h2>
+    <p>For your privacy, this session will clear in 15 seconds.</p>
+    <button #focus btn class="primary" (click)="resume()">
+        Continue visit
+    </button>
+    <button btn (click)="goTo('code')">Start over</button>
+} @else {
+    @switch (step()) {
+        @case ('code') {
+            <h2><label for="visitor-code">Enter your visitor code</label></h2>
+            <input
+                #focus
+                id="visitor-code"
+                type="password"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="4"
+                placeholder="– – – –"
+                [value]="code()"
+                [attr.aria-invalid]="invalid()"
+                (input)="enter(focus.value); focus.value = code()"
+                (keydown.enter)="review()"
+            />
+            @if (invalid()) {
+                <div class="inline-alert error" role="alert">
+                    <app-icon class="alert-icon">error</app-icon>
+                    <span class="alert-message"
+                        >Code not recognised. Try again.</span
+                    >
+                </div>
+            }
+            <div class="keypad" role="group" aria-label="Visitor keypad">
+                @for (key of keys; track key) {
+                    <button btn [attr.aria-label]="key" (click)="press(key)">
+                        @if (key === 'Backspace') {
+                            <app-icon>backspace</app-icon>
+                        } @else {
+                            {{ key }}
+                        }
+                    </button>
+                }
+            </div>
+            <button
+                btn
+                class="primary"
+                [disabled]="code().length !== 4"
+                (click)="review()"
+            >
+                Continue<app-icon>arrow_forward</app-icon>
+            </button>
+        }
+        @case ('review') {
+            <app-icon class="badge">badge</app-icon>
+            <h2 tabindex="-1" #focus>Confirm your visit</h2>
+            <p>Meeting with Sam Davis<br />Today at 10:30 am · Level 3</p>
+            <button btn class="primary" (click)="goTo('done')">Check in</button>
+            <button btn (click)="goTo('code')">Start over</button>
+        }
+        @case ('done') {
+            <app-icon class="badge done">check_circle</app-icon>
+            <h2 tabindex="-1" #focus>You're checked in</h2>
+            <p>Please wait in reception for your host.</p>
+            <button btn class="primary" (click)="goTo('code')">Finish</button>
+            <p class="caption">This screen resets after 8 seconds.</p>
+        }
+    }
+}

@@ -1,0 +1,170 @@
+<section class="workspace" aria-labelledby="timeline-title">
+    <header class="row spread wrap">
+        <div class="row">
+            <app-icon class="badge-icon">history</app-icon>
+            <div>
+                <h2 id="timeline-title">North Tower activity</h2>
+                <p role="status" aria-label="Activity results">
+                    {{ results().length }}
+                    {{ results().length === 1 ? 'event' : 'events' }} ·
+                    {{ zone }}
+                </p>
+            </div>
+        </div>
+        <button btn (click)="exportCsv()" [disabled]="!results().length">
+            <app-icon>download</app-icon>Export CSV
+        </button>
+    </header>
+    <div class="filters" role="search" aria-label="Filter activity">
+        <label class="search">
+            <app-icon>search</app-icon>
+            <input
+                #search
+                type="search"
+                placeholder="Search activity"
+                aria-label="Search activity"
+                maxlength="100"
+                [value]="query()"
+                (input)="query.set(search.value)"
+            />
+        </label>
+        <app-form-field>
+            <app-select
+                aria-label="Event type"
+                placeholder="All types"
+                [(value)]="type"
+            >
+                <app-option value="">All types</app-option>
+                @for (item of types; track item) {
+                    <app-option [value]="item">{{ item }}</app-option>
+                }
+            </app-select>
+        </app-form-field>
+        <app-form-field>
+            <app-select
+                aria-label="Actor"
+                placeholder="All actors"
+                [(value)]="actor"
+            >
+                <app-option value="">All actors</app-option>
+                @for (name of actors; track name) {
+                    <app-option [value]="name">{{ name }}</app-option>
+                }
+            </app-select>
+        </app-form-field>
+        <app-form-field>
+            <app-select
+                aria-label="Event date"
+                placeholder="All dates"
+                [(value)]="date"
+            >
+                <app-option value="">All dates</app-option>
+                @for (item of dates; track item.day) {
+                    <app-option [value]="item.day">{{
+                        item.label || item.date
+                    }}</app-option>
+                }
+            </app-select>
+        </app-form-field>
+        <button
+            btn
+            class="quiet"
+            [disabled]="!filtered()"
+            (click)="clear(search)"
+        >
+            Clear filters
+        </button>
+    </div>
+    @for (group of groups(); track group.day) {
+        <h3 class="row">
+            @if (group.label) {
+                {{ group.label }} <span>{{ group.date }}</span>
+            } @else {
+                {{ group.date }}
+            }
+        </h3>
+        <ol>
+            @for (event of group.events; track event.id) {
+                @let open = expanded().includes(event.id);
+                <li>
+                    <button
+                        class="event"
+                        [attr.aria-expanded]="open"
+                        [attr.aria-controls]="event.id"
+                        (click)="toggle(event.id)"
+                    >
+                        @if (event.source === 'Automation') {
+                            <app-icon class="automated">bolt</app-icon>
+                        } @else {
+                            <app-avatar [name]="event.actor" />
+                        }
+                        <span>
+                            <span
+                                ><strong>{{ event.actor }}</strong>
+                                {{ event.action }}
+                                <strong>{{ event.target }}</strong></span
+                            >
+                            <span class="context row">
+                                <app-icon>{{ icons[event.type] }}</app-icon
+                                >{{ event.type }} <span>·</span
+                                >{{ event.source }}
+                                <span class="count"
+                                    >· {{ event.changes.length }}
+                                    {{
+                                        event.changes.length === 1
+                                            ? 'change'
+                                            : 'changes'
+                                    }}</span
+                                >
+                            </span>
+                        </span>
+                        <time
+                            [attr.datetime]="event.iso"
+                            [title]="event.timestamp"
+                            >{{ event.clock }}</time
+                        >
+                        <app-icon class="chevron">{{
+                            open ? 'expand_more' : 'chevron_right'
+                        }}</app-icon>
+                    </button>
+                    <div class="detail" [hidden]="!open" [id]="event.id">
+                        <table [attr.aria-label]="'Changes to ' + event.target">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Field</th>
+                                    <th scope="col">Before</th>
+                                    <th scope="col">After</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (
+                                    change of event.changes;
+                                    track change.field
+                                ) {
+                                    <tr>
+                                        <th scope="row">{{ change.field }}</th>
+                                        <td>{{ change.before }}</td>
+                                        <td>{{ change.after }}</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="audit row spread wrap">
+                            <code>{{ event.id }}</code>
+                            <time [attr.datetime]="event.iso"
+                                >{{ event.timestamp }} · {{ zone }}</time
+                            >
+                        </div>
+                    </div>
+                </li>
+            }
+        </ol>
+    } @empty {
+        <div class="empty">
+            <app-icon>history</app-icon>
+            <h3>No matching events</h3>
+            <p>Try another name, field or date.</p>
+            <button btn (click)="clear(search)">Show all events</button>
+        </div>
+    }
+</section>

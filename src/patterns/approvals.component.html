@@ -1,0 +1,445 @@
+<section class="workspace" aria-labelledby="approval-title">
+    <header class="row wrap spread">
+        <div class="row">
+            <app-icon class="badge-icon">rule</app-icon>
+            <div>
+                <h2 id="approval-title">North Tower bookings</h2>
+                <p role="status">
+                    {{ open_count() }} open · {{ closed_count() }} closed
+                </p>
+            </div>
+        </div>
+        <div class="row controls">
+            <span id="preview-label">Preview as</span>
+            <app-form-field>
+                <app-select aria-labelledby="preview-label" [(value)]="actor">
+                    @for (person of people; track person) {
+                        <app-option [value]="person">{{ person }}</app-option>
+                    }
+                </app-select>
+            </app-form-field>
+            <button
+                btn
+                class="quiet square"
+                aria-label="Reset sample"
+                title="Reset sample"
+                (click)="reset()"
+            >
+                <app-icon>refresh</app-icon>
+            </button>
+        </div>
+    </header>
+    <div class="panes" [class.reading]="reading()">
+        <section class="queue" aria-label="Booking requests">
+            <div
+                class="segments"
+                role="group"
+                aria-label="Request status"
+                [style.--index]="finished() ? 1 : 0"
+            >
+                <button
+                    [attr.aria-pressed]="!finished()"
+                    (click)="filter(false)"
+                >
+                    Open ({{ open_count() }})
+                </button>
+                <button [attr.aria-pressed]="finished()" (click)="filter(true)">
+                    Closed ({{ closed_count() }})
+                </button>
+            </div>
+            @for (item of visible(); track item.id) {
+                <button
+                    #entry
+                    class="entry"
+                    [attr.aria-current]="item === selected() ? 'true' : null"
+                    (click)="read(item)"
+                >
+                    <span class="row spread wrap">
+                        <strong>{{ item.title }}</strong>
+                        <span class="badge" [attr.data-state]="label(item)">{{
+                            label(item)
+                        }}</span>
+                    </span>
+                    <span class="request-meta"
+                        >{{ item.room.name }} · {{ item.requester }}</span
+                    >
+                    <span class="row owner">
+                        <app-icon>{{
+                            closed(item) ? 'history' : 'person'
+                        }}</app-icon>
+                        @if (closed(item)) {
+                            {{ item.status }} by {{ item.reviewer }}
+                        } @else {
+                            {{
+                                responsible(item) === actor()
+                                    ? 'Your turn'
+                                    : 'With ' + responsible(item)
+                            }}
+                        }
+                    </span>
+                </button>
+            } @empty {
+                <div class="empty">
+                    <app-icon class="badge-icon">check</app-icon>
+                    <h3>No open requests</h3>
+                    <button btn (click)="filter(true); back()">
+                        View closed requests
+                    </button>
+                </div>
+            }
+        </section>
+        @if (selected(); as request) {
+            <section class="detail" aria-label="Request details">
+                <button class="back row" (click)="back()">
+                    <app-icon>arrow_back</app-icon>Requests
+                </button>
+                <div class="row spread wrap">
+                    <span class="reference">{{ request.id }}</span>
+                    <span class="badge" [attr.data-state]="label(request)">{{
+                        label(request)
+                    }}</span>
+                </div>
+                <h3
+                    #heading
+                    tabindex="-1"
+                    [attr.aria-label]="request.title + ', ' + label(request)"
+                >
+                    {{ request.title }}
+                </h3>
+                <p class="purpose">{{ request.purpose }}</p>
+                <div class="facts">
+                    <div class="row">
+                        <app-icon>meeting_room</app-icon
+                        >{{ request.room.name }} · Level
+                        {{ request.room.floor }}
+                    </div>
+                    <div class="row">
+                        <app-icon>schedule</app-icon
+                        >{{ timestamp(request.start) }} · 1 hour
+                    </div>
+                    <div class="row">
+                        <app-icon>groups</app-icon
+                        >{{ request.people }} attending ·
+                        {{ request.room.seats }} seats
+                    </div>
+                </div>
+                <div class="people">
+                    <div class="row">
+                        <app-avatar [name]="request.requester" />
+                        <div>
+                            <small>Requested by</small
+                            ><strong>{{ request.requester }}</strong>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <app-avatar [name]="request.reviewer" />
+                        <div>
+                            <small>{{
+                                request.reviewer === reviewer
+                                    ? 'Reviewer'
+                                    : 'Delegate'
+                            }}</small
+                            ><strong>{{ request.reviewer }}</strong>
+                        </div>
+                    </div>
+                </div>
+                @if (closed(request)) {
+                    <div
+                        class="inline-alert"
+                        role="status"
+                        [class.success]="request.status === 'Approved'"
+                        [class.error]="request.status === 'Rejected'"
+                    >
+                        <app-icon class="alert-icon">{{
+                            request.status === 'Approved' ? 'check' : 'close'
+                        }}</app-icon>
+                        <span class="alert-message"
+                            >{{ request.status }} by {{ request.reviewer }}.
+                            {{ request.history[0].note }}</span
+                        >
+                    </div>
+                    @if (open_count()) {
+                        <button
+                            btn
+                            class="next"
+                            (click)="filter(false); back()"
+                        >
+                            View open requests<app-icon>chevron_right</app-icon>
+                        </button>
+                    }
+                } @else {
+                    @if (request.status === 'Changes requested') {
+                        <div class="inline-alert warning" role="status">
+                            <app-icon class="alert-icon">edit</app-icon>
+                            <span class="alert-message"
+                                >{{ request.reviewer }} requested changes.
+                                {{ request.history[0].note }}</span
+                            >
+                        </div>
+                    } @else if (request.people > request.room.seats) {
+                        <div class="inline-alert warning" role="status">
+                            <app-icon class="alert-icon">warning</app-icon>
+                            <span class="alert-message"
+                                >Too many attendees. Reduce the group to
+                                {{ request.room.seats }} or fewer before
+                                approval.</span
+                            >
+                        </div>
+                    }
+                    <div class="actions row wrap">
+                        @if (can('Reject')) {
+                            @if (can('Delegate')) {
+                                <button
+                                    btn
+                                    #delegate
+                                    (click)="edit('Delegate', delegate)"
+                                >
+                                    <app-icon>group</app-icon>Delegate
+                                </button>
+                            }
+                            <button
+                                btn
+                                class="quiet destructive reject"
+                                #reject
+                                (click)="edit('Reject', reject)"
+                            >
+                                Reject
+                            </button>
+                            <button
+                                btn
+                                #changes
+                                (click)="edit('Request changes', changes)"
+                            >
+                                Request changes
+                            </button>
+                            <button
+                                btn
+                                class="primary"
+                                #approve
+                                [disabled]="!can('Approve')"
+                                (click)="confirm('Approve', approve)"
+                            >
+                                <app-icon>check</app-icon>Approve
+                            </button>
+                        } @else if (can('Resubmit')) {
+                            <button
+                                btn
+                                class="primary"
+                                #revise
+                                (click)="edit('Resubmit', revise)"
+                            >
+                                Revise request
+                            </button>
+                        } @else {
+                            @if (can('Recall')) {
+                                <button
+                                    btn
+                                    #take_back
+                                    (click)="confirm('Recall', take_back)"
+                                >
+                                    Take back review
+                                </button>
+                            }
+                            <button btn (click)="preview(responsible(request))">
+                                Switch to {{ responsible(request)
+                                }}<app-icon>chevron_right</app-icon>
+                            </button>
+                        }
+                    </div>
+                }
+                <section class="history" aria-labelledby="history-title">
+                    <div class="row spread wrap">
+                        <h4 id="history-title">Request history</h4>
+                        @if (request.history.length > 2) {
+                            <button
+                                class="toggle"
+                                [attr.aria-expanded]="expanded()"
+                                (click)="expanded.set(!expanded())"
+                            >
+                                {{
+                                    expanded()
+                                        ? 'Show latest'
+                                        : 'Show all (' +
+                                          request.history.length +
+                                          ')'
+                                }}
+                            </button>
+                        }
+                    </div>
+                    <ol>
+                        @for (
+                            event of expanded()
+                                ? request.history
+                                : request.history.slice(0, 2);
+                            track event
+                        ) {
+                            <li>
+                                <div class="row spread wrap">
+                                    <span
+                                        ><strong>{{ event.actor }}</strong>
+                                        {{ event.action }}</span
+                                    >
+                                    <time>{{ timestamp(event.time) }}</time>
+                                </div>
+                                @if (
+                                    event.note &&
+                                    ($index ||
+                                        (request.history.length > 1 &&
+                                            request.status === 'Pending'))
+                                ) {
+                                    <p>{{ event.note }}</p>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </section>
+            </section>
+        }
+    </div>
+</section>
+
+<ng-template #editor>
+    @if (selected(); as request) {
+        <form
+            class="dialog"
+            novalidate
+            (submit)="$event.preventDefault(); submit()"
+        >
+            <div class="body">
+                <h2>
+                    {{ revising() ? 'Revise request' : mode() }} ·
+                    {{ request.title }}
+                </h2>
+                @if (delegating()) {
+                    <p>
+                        The delegate can approve, request changes or reject this
+                        booking only. You can take the review back while it is
+                        pending.
+                    </p>
+                    <label
+                        class="field-label"
+                        id="delegate-label"
+                        for="delegate"
+                        >Delegate to <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        <app-select
+                            id="delegate"
+                            aria-labelledby="delegate-label"
+                            aria-required="true"
+                            placeholder="Choose a reviewer"
+                            [formField]="fields.delegate"
+                        >
+                            @for (person of delegates(); track person) {
+                                <app-option [value]="person">{{
+                                    person
+                                }}</app-option>
+                            }
+                        </app-select>
+                        <div error>Choose a reviewer.</div>
+                    </app-form-field>
+                } @else if (revising()) {
+                    <p>
+                        {{ request.reviewer }} asked for changes.
+                        {{ request.history[0].note }}
+                        The room seats {{ request.room.seats }} people.
+                    </p>
+                    <label class="field-label" for="attendees"
+                        >Attendees <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        <input
+                            id="attendees"
+                            inputmode="numeric"
+                            [formField]="fields.count"
+                            aria-required="true"
+                        />
+                        <div error>
+                            Enter a whole number from 1 to
+                            {{ request.room.seats }}.
+                        </div>
+                    </app-form-field>
+                } @else {
+                    <p>
+                        {{ request.requester }} will see your message.
+                        {{
+                            mode() === 'Reject'
+                                ? 'Rejection closes this request.'
+                                : 'They can revise the booking and send it back to you.'
+                        }}
+                    </p>
+                }
+                <label class="field-label" for="review-note"
+                    >{{ note_label() }}
+                    @if (delegating()) {
+                        (optional)
+                    } @else {
+                        <span aria-hidden="true">*</span>
+                    }
+                </label>
+                <app-form-field>
+                    <textarea
+                        id="review-note"
+                        rows="3"
+                        [formField]="fields.note"
+                        [attr.aria-required]="!delegating()"
+                    ></textarea>
+                    <div error>Enter a message.</div>
+                </app-form-field>
+                <div class="counter row spread wrap">
+                    <span>{{
+                        unchanged()
+                            ? 'Change the attendee count or meeting purpose.'
+                            : ''
+                    }}</span>
+                    <span>{{ draft().note.length }}/{{ note_limit }}</span>
+                </div>
+            </div>
+            <footer class="row wrap">
+                <button btn type="button" (click)="cancel()">Cancel</button>
+                <button
+                    btn
+                    [class]="mode() === 'Reject' ? 'danger' : 'primary'"
+                    [disabled]="unchanged()"
+                >
+                    {{
+                        mode() === 'Reject'
+                            ? 'Reject booking'
+                            : revising()
+                              ? 'Resubmit request'
+                              : delegating()
+                                ? 'Delegate review'
+                                : 'Send request'
+                    }}
+                </button>
+            </footer>
+        </form>
+    }
+</ng-template>
+
+<section class="workspace pattern-guide" aria-labelledby="approval-patterns">
+    <h2 id="approval-patterns">Approval patterns</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>rule</app-icon>Review the request</h3>
+            <p>
+                Show the facts and flag conflicts while the review is pending.
+                Keep approval unavailable until the conflict is resolved.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>edit</app-icon>Explain the decision</h3>
+            <p>
+                Ask for specific changes if the requester can fix a problem.
+                Give a reason when rejecting a request.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>group</app-icon>Delegate one review</h3>
+            <p>
+                Show who can act next. Record who handed over the request and
+                who made the final decision.
+            </p>
+        </div>
+    </div>
+</section>

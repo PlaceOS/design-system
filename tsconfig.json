@@ -1,0 +1,22 @@
+{
+    "compilerOptions": {
+        "moduleResolution": "bundler",
+        "target": "es2022",
+        "module": "preserve",
+        "lib": ["es2022", "dom"],
+        "isolatedModules": true,
+        "strict": false,
+        "noImplicitAny": true,
+        "skipLibCheck": true,
+        "types": [],
+        "outDir": "./dist/tsc"
+    },
+    "angularCompilerOptions": {
+        "enableI18nLegacyMessageIdFormat": false,
+        "strictInjectionParameters": true,
+        "strictInputAccessModifiers": true,
+        "typeCheckHostBindings": true,
+        "strictTemplates": true
+    },
+    "include": ["src/**/*.ts"]
+}

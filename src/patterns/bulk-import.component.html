@@ -1,0 +1,423 @@
+@let data = file();
+@let count = ready().length;
+@let problems = issues().length;
+@let saved = imported().size;
+<section class="workspace" aria-labelledby="import-title">
+    <header class="bar row spread wrap">
+        <h2 id="import-title" class="row">
+            <app-icon>upload</app-icon>Room import
+        </h2>
+        <button btn class="quiet" [disabled]="loading()" (click)="sample()">
+            <app-icon>refresh</app-icon>Reset sample
+        </button>
+    </header>
+    <div class="source row wrap spread">
+        <div class="row file">
+            <app-icon class="badge-icon">description</app-icon>
+            <div>
+                <h3>{{ data.name }}</h3>
+                <p>
+                    {{ data.rows.length }}
+                    {{ data.rows.length === 1 ? 'row' : 'rows' }} ·
+                    {{ data.headers.length }} columns
+                </p>
+            </div>
+        </div>
+        <div class="row wrap file-actions">
+            <input
+                #picker
+                type="file"
+                accept=".csv,.tsv"
+                hidden
+                aria-label="Room file"
+                (change)="choose(picker)"
+            />
+            <button btn class="quiet" (click)="template()">
+                <app-icon>download</app-icon>Download template
+            </button>
+            <button
+                btn
+                [disabled]="loading()"
+                aria-describedby="limits"
+                (click)="picker.click()"
+            >
+                <app-icon>upload</app-icon
+                >{{ loading() ? 'Reading…' : 'Choose file' }}
+            </button>
+        </div>
+    </div>
+    <p id="limits">
+        CSV or TSV · Up to 100 KB and 100 rooms. Choosing a file replaces this
+        example.
+    </p>
+    @if (error()) {
+        <div class="inline-alert error" role="alert">
+            <app-icon class="alert-icon">error</app-icon>
+            <span class="alert-message"
+                >{{ error() }} The previous file is unchanged.</span
+            >
+            <button (click)="error.set('')">Return to preview</button>
+        </div>
+    } @else {
+        @if (!saved) {
+            <button
+                class="mapping-toggle row"
+                [attr.aria-expanded]="mapping()"
+                aria-controls="room-mapping"
+                (click)="mapping.set(!mapping())"
+            >
+                <app-icon>{{
+                    mapping() ? 'expand_more' : 'chevron_right'
+                }}</app-icon
+                >Match columns
+                <span class="row" [class.missing]="!complete()"
+                    ><app-icon>{{ complete() ? 'check' : 'warning' }}</app-icon
+                    >{{ matched() }} of {{ columns.length }} matched</span
+                >
+            </button>
+            <div id="room-mapping" [hidden]="!mapping()">
+                <p>
+                    Select a different source column for each field. The first
+                    row shows a sample value.
+                </p>
+                <div class="mapping">
+                    @for (column of columns; track column.key) {
+                        @let index = data.mapping[column.key];
+                        <div>
+                            <span class="field-label" [id]="'map-' + column.key"
+                                >{{ column.label }}
+                                <span aria-hidden="true">*</span></span
+                            >
+                            <app-form-field>
+                                <app-select
+                                    [attr.aria-labelledby]="'map-' + column.key"
+                                    aria-required="true"
+                                    [attr.aria-invalid]="index < 0"
+                                    [value]="index"
+                                    (valueChange)="match(column.key, $event)"
+                                >
+                                    <app-option [value]="-1"
+                                        >Choose column</app-option
+                                    >
+                                    @for (
+                                        header of data.headers;
+                                        track $index
+                                    ) {
+                                        <app-option [value]="$index">{{
+                                            header
+                                        }}</app-option>
+                                    }
+                                </app-select>
+                            </app-form-field>
+                            <small>{{
+                                index < 0
+                                    ? 'Not matched'
+                                    : data.rows[0][index] || 'Empty cell'
+                            }}</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        @if (!complete()) {
+            <div class="inline-alert warning" role="status">
+                <app-icon class="alert-icon">warning</app-icon>
+                <span class="alert-message"
+                    >Match all five fields to preview the rooms. Each source
+                    column can be used once.</span
+                >
+            </div>
+        } @else {
+            <div class="review row spread wrap">
+                <div>
+                    <h3 #heading tabindex="-1">
+                        {{
+                            saved === data.rows.length
+                                ? 'Import complete'
+                                : 'Review rooms'
+                        }}
+                    </h3>
+                    <p role="status">
+                        @if (saved) {
+                            {{ saved }} of {{ data.rows.length }} imported.
+                        }
+                        @if (saved < data.rows.length) {
+                            {{ count }} ready · {{ problems }}
+                            {{ problems === 1 ? 'needs' : 'need' }} review
+                        }
+                    </p>
+                </div>
+                @if (problems) {
+                    <div
+                        class="segments"
+                        role="group"
+                        aria-label="Preview rows"
+                        [style.--index]="problems_only() ? 1 : 0"
+                    >
+                        <button
+                            [attr.aria-pressed]="!problems_only()"
+                            (click)="filter(false)"
+                        >
+                            All rows ({{ rows().length }})
+                        </button>
+                        <button
+                            [attr.aria-pressed]="problems_only()"
+                            (click)="filter(true)"
+                        >
+                            Issues ({{ problems }})
+                        </button>
+                    </div>
+                }
+            </div>
+            @if (saved) {
+                <div
+                    class="inline-alert"
+                    [class.warning]="problems"
+                    [class.success]="!problems"
+                >
+                    <app-icon class="alert-icon">{{
+                        problems ? 'warning' : 'check'
+                    }}</app-icon>
+                    <span class="alert-message">
+                        @if (problems) {
+                            {{ problems }}
+                            {{ problems === 1 ? 'row was' : 'rows were' }}
+                            skipped. Correct the remaining issues and import
+                            again.
+                        } @else if (count) {
+                            Your corrections are ready. Import the remaining
+                            rooms.
+                        } @else {
+                            All rooms were imported into this example. The live
+                            directory is unchanged.
+                        }
+                    </span>
+                </div>
+            }
+            <table aria-label="Room preview">
+                <thead>
+                    <tr>
+                        <th scope="col">Row</th>
+                        @for (column of columns; track column.key) {
+                            <th scope="col">{{ column.label }}</th>
+                        }
+                        <th scope="col">Validation</th>
+                        <th scope="col">
+                            <span class="visually-hidden">Actions</span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (row of visible(); track row.number) {
+                        @let invalid = issues().includes(row);
+                        <tr>
+                            <th scope="row">
+                                <span class="mobile">Row </span>{{ row.number }}
+                            </th>
+                            @for (col of columns; track col.key) {
+                                <td
+                                    [class.problem]="row.errors[col.key]"
+                                    [class.name]="col.key === 'name'"
+                                >
+                                    <span class="mobile">{{ col.label }}</span>
+                                    <span>{{
+                                        row.values[col.key] || '—'
+                                    }}</span>
+                                </td>
+                            }
+                            <td class="validation">
+                                @if (invalid) {
+                                    @for (col of columns; track col.key) {
+                                        @if (row.errors[col.key]; as reason) {
+                                            <div class="issue row">
+                                                <app-icon>error</app-icon
+                                                >{{ reason }}
+                                            </div>
+                                        }
+                                    }
+                                } @else {
+                                    <span class="valid row"
+                                        ><app-icon>check</app-icon
+                                        >{{
+                                            row.imported ? 'Imported' : 'Ready'
+                                        }}</span
+                                    >
+                                }
+                            </td>
+                            <td class="edit">
+                                @if (!row.imported) {
+                                    <button
+                                        #trigger
+                                        [disabled]="loading()"
+                                        btn
+                                        class="quiet"
+                                        [attr.aria-label]="
+                                            'Edit row ' + row.number
+                                        "
+                                        (click)="edit(row, trigger)"
+                                    >
+                                        <app-icon>edit</app-icon>Edit
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (pages() > 1) {
+                <div class="paging row">
+                    <button
+                        btn
+                        class="square"
+                        aria-label="Previous page"
+                        [disabled]="page() === 1"
+                        (click)="goTo(page() - 1)"
+                    >
+                        <app-icon>chevron_left</app-icon>
+                    </button>
+                    Page {{ page() }} of {{ pages() }}
+                    <button
+                        btn
+                        class="square"
+                        aria-label="Next page"
+                        [disabled]="page() === pages()"
+                        (click)="goTo(page() + 1)"
+                    >
+                        <app-icon>chevron_right</app-icon>
+                    </button>
+                </div>
+            }
+            <footer class="row spread wrap">
+                @if (problems) {
+                    <button
+                        btn
+                        [disabled]="loading()"
+                        (click)="report('errors')"
+                    >
+                        <app-icon>download</app-icon>Download errors
+                    </button>
+                }
+                @if (saved === data.rows.length) {
+                    <button btn (click)="report('imported')">
+                        <app-icon>download</app-icon>Download imported rooms
+                    </button>
+                    <button btn (click)="picker.click()" [disabled]="loading()">
+                        Import another file
+                    </button>
+                } @else {
+                    <div class="cta row wrap">
+                        @if (problems) {
+                            <p>
+                                {{
+                                    count
+                                        ? problems === 1
+                                            ? '1 row will be skipped.'
+                                            : problems +
+                                              ' rows will be skipped.'
+                                        : 'Fix at least one row to continue.'
+                                }}
+                            </p>
+                        }
+                        <button
+                            btn
+                            class="primary"
+                            [disabled]="!count || loading()"
+                            (click)="importReady()"
+                        >
+                            {{
+                                count
+                                    ? 'Import ' +
+                                      count +
+                                      (count === 1 ? ' room' : ' rooms')
+                                    : 'Import rooms'
+                            }}
+                        </button>
+                    </div>
+                }
+            </footer>
+        }
+    }
+</section>
+<section class="workspace pattern-guide" aria-labelledby="rules-title">
+    <h2 id="rules-title">Import patterns</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>account_tree</app-icon>Match columns</h3>
+            <p>
+                Match known headings automatically. Show a sample value and ask
+                about any missing fields.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>rule</app-icon>Explain each issue</h3>
+            <p>
+                Keep the source row number. Mark the field and explain how to
+                correct it.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>check</app-icon>Offer a partial import
+            </h3>
+            <p>
+                Show how many rows will be skipped. Keep them available for
+                corrections without repeating successful imports.
+            </p>
+        </div>
+    </div>
+</section>
+<ng-template #editor>
+    <form
+        class="dialog editor"
+        novalidate
+        (submit)="$event.preventDefault(); save()"
+    >
+        <header>
+            <h2>Edit row {{ editing() }}</h2>
+        </header>
+        <div class="editor-body">
+            @for (column of columns; track column.key) {
+                @let key = column.key;
+                <div>
+                    <label
+                        class="field-label"
+                        [id]="'edit-label-' + key"
+                        [for]="'edit-' + key"
+                        >{{ column.label }}
+                        <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        @if (key === 'building' || key === 'status') {
+                            <app-select
+                                [id]="'edit-' + key"
+                                [attr.aria-labelledby]="'edit-label-' + key"
+                                aria-required="true"
+                                placeholder="Choose a value"
+                                [formField]="fields[key]"
+                            >
+                                @for (option of choices[key]; track option) {
+                                    <app-option [value]="option">{{
+                                        option
+                                    }}</app-option>
+                                }
+                            </app-select>
+                        } @else {
+                            <input
+                                [id]="'edit-' + key"
+                                [formField]="fields[key]"
+                                [attr.inputmode]="
+                                    key === 'name' ? 'text' : 'numeric'
+                                "
+                            />
+                        }
+                        <div error>{{ errors()[key] }}</div>
+                    </app-form-field>
+                </div>
+            }
+        </div>
+        <footer class="row wrap">
+            <button type="button" btn (click)="close()">Cancel</button
+            ><button btn class="primary">Apply changes</button>
+        </footer>
+    </form>
+</ng-template>

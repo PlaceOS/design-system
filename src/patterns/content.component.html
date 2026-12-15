@@ -1,0 +1,269 @@
+@let item = example();
+@let copy = wording();
+@let draft = fields[tab()];
+<section class="workspace" aria-label="Writing examples">
+    <app-tabs
+        #tabs
+        label="Content patterns"
+        [labels]="labels"
+        [selectedIndex]="tab()"
+        (selectedIndexChange)="tab.set($event); showOriginal(false)"
+    />
+    <div
+        class="workbench"
+        role="tabpanel"
+        [id]="tabs.panelId(tab())"
+        [attr.aria-labelledby]="tabs.tabId(tab())"
+    >
+        <section class="preview" aria-labelledby="preview-title">
+            <header class="row spread wrap">
+                <h2 class="row" id="preview-title">
+                    <app-icon>visibility</app-icon>Preview
+                </h2>
+                <div
+                    class="segments"
+                    role="group"
+                    aria-label="Wording"
+                    [style.--index]="original() ? 0 : 1"
+                >
+                    <button
+                        [attr.aria-pressed]="original()"
+                        (click)="showOriginal(true)"
+                    >
+                        Original
+                    </button>
+                    <button
+                        [attr.aria-pressed]="!original()"
+                        (click)="showOriginal(false)"
+                    >
+                        Revision
+                    </button>
+                </div>
+            </header>
+            <div class="stage">
+                @switch (item.kind) {
+                    @case ('error') {
+                        <div class="inline-alert error">
+                            <app-icon class="alert-icon">error</app-icon>
+                            <span class="alert-message">{{
+                                copy.message
+                            }}</span>
+                            <button (click)="result.set(item.result)">
+                                {{ copy.action }}
+                            </button>
+                        </div>
+                    }
+                    @case ('success') {
+                        <div class="toast success">
+                            <app-icon class="toast-icon">check_circle</app-icon>
+                            <span class="toast-message">{{
+                                copy.message
+                            }}</span>
+                            <button (click)="result.set(item.result)">
+                                {{ copy.action }}
+                            </button>
+                        </div>
+                    }
+                    @case ('empty') {
+                        <div class="sample empty">
+                            <app-icon>search</app-icon>
+                            <h3>{{ copy.title }}</h3>
+                            <p>{{ copy.message }}</p>
+                            <button btn (click)="result.set(item.result)">
+                                {{ copy.action }}
+                            </button>
+                        </div>
+                    }
+                    @case ('field') {
+                        <div class="sample">
+                            <div class="body">
+                                <label for="sample-title" class="field-label">{{
+                                    copy.title
+                                }}</label>
+                                <app-form-field>
+                                    <input
+                                        id="sample-title"
+                                        value="Design review"
+                                        maxlength="80"
+                                        (input)="result.set('')"
+                                    />
+                                    <div hint>{{ copy.message }}</div>
+                                </app-form-field>
+                            </div>
+                            <footer class="row wrap">
+                                <button
+                                    btn
+                                    class="primary"
+                                    (click)="result.set(item.result)"
+                                >
+                                    {{ copy.action }}
+                                </button>
+                            </footer>
+                        </div>
+                    }
+                    @case ('confirmation') {
+                        <div class="sample">
+                            <div class="body">
+                                <h3 class="row">
+                                    <app-icon class="badge-icon"
+                                        >warning</app-icon
+                                    >{{ copy.title }}
+                                </h3>
+                                <p>{{ copy.message }}</p>
+                            </div>
+                            <footer class="row wrap">
+                                <button
+                                    btn
+                                    (click)="
+                                        result.set(
+                                            'Booking kept. Guests will not receive an email.'
+                                        )
+                                    "
+                                >
+                                    {{ copy.secondary }}
+                                </button>
+                                <button
+                                    btn
+                                    class="danger"
+                                    (click)="result.set(item.result)"
+                                >
+                                    {{ copy.action }}
+                                </button>
+                            </footer>
+                        </div>
+                    }
+                }
+            </div>
+            <p
+                class="row outcome"
+                role="status"
+                aria-atomic="true"
+                [class.complete]="result()"
+            >
+                <app-icon>{{ result() ? 'check_circle' : 'info' }}</app-icon>
+                {{
+                    result() ||
+                        'Try an action to see its result. All changes are simulated.'
+                }}
+            </p>
+        </section>
+        <section class="writer" aria-labelledby="writing-rule">
+            <h2 id="writing-rule">{{ item.rule }}</h2>
+            <p>{{ item.guidance }}</p>
+            <div class="row spread">
+                <h3>Edit revision</h3>
+                <button btn class="quiet" (click)="reset()">
+                    <app-icon>refresh</app-icon>Reset
+                </button>
+            </div>
+            <div class="inputs" (input)="showOriginal(false)">
+                @if (item.revision.title) {
+                    <div>
+                        <label class="field-label" for="copy-title">{{
+                            item.kind === 'field' ? 'Field label' : 'Heading'
+                        }}</label>
+                        <app-form-field>
+                            <input
+                                id="copy-title"
+                                [formField]="draft.title"
+                                [placeholder]="item.revision.title"
+                            />
+                        </app-form-field>
+                    </div>
+                }
+                <div>
+                    <label class="field-label" for="copy-message">{{
+                        item.kind === 'field' ? 'Hint' : 'Message'
+                    }}</label>
+                    <textarea
+                        id="copy-message"
+                        rows="3"
+                        [formField]="draft.message"
+                        [placeholder]="item.revision.message"
+                    ></textarea>
+                </div>
+                <div class="action-labels">
+                    @if (item.revision.secondary) {
+                        <div>
+                            <label class="field-label" for="copy-secondary"
+                                >Safe action</label
+                            >
+                            <app-form-field
+                                ><input
+                                    id="copy-secondary"
+                                    [formField]="draft.secondary"
+                                    [placeholder]="item.revision.secondary"
+                            /></app-form-field>
+                        </div>
+                    }
+                    <div>
+                        <label class="field-label" for="copy-action">{{
+                            item.revision.secondary
+                                ? 'Destructive action'
+                                : 'Action label'
+                        }}</label>
+                        <app-form-field
+                            ><input
+                                id="copy-action"
+                                [formField]="draft.action"
+                                [placeholder]="item.revision.action"
+                        /></app-form-field>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+<section class="workspace guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Writing conventions</h2>
+    <dl>
+        <div>
+            <dt>Sentence case</dt>
+            <dd>
+                Capitalise the first word and proper names. Keep product names
+                as written.
+            </dd>
+            <dd>Connect to PlaceOS</dd>
+        </div>
+        <div>
+            <dt>Action labels</dt>
+            <dd>
+                Start with a verb. Name the item when the action could be
+                unclear.
+            </dd>
+            <dd>Send invitation</dd>
+        </div>
+        <div>
+            <dt>Instructions</dt>
+            <dd>
+                Use “select” for actions that work with a mouse, touch or
+                keyboard.
+            </dd>
+            <dd>Select a room to see available times.</dd>
+        </div>
+        <div>
+            <dt>Voice and tone</dt>
+            <dd>
+                Stay calm when a task fails. Describe the problem without
+                blaming the person.
+            </dd>
+            <dd>That time is taken. Choose another time.</dd>
+        </div>
+        <div>
+            <dt>Punctuation</dt>
+            <dd>
+                End full sentences with a full stop. Leave it off labels and
+                short headings.
+            </dd>
+            <dd>Your booking starts in 10 minutes.</dd>
+        </div>
+        <div>
+            <dt>Remove or delete</dt>
+            <dd>
+                Use “remove” to take an item out of a list or group. Use
+                “delete” to erase the item.
+            </dd>
+            <dd>Remove from group<br />Delete group</dd>
+        </div>
+    </dl>
+</section>

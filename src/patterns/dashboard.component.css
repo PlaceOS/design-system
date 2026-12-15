@@ -1,0 +1,137 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.dashboard-header {
+    gap: 16px;
+}
+.dashboard-actions {
+    position: sticky;
+    top: var(--header);
+    z-index: 2;
+    background: var(--canvas);
+    padding-block: 12px;
+    margin-top: 6px;
+}
+.dashboard-actions > .row {
+    margin-left: auto;
+}
+.instruction {
+    font: var(--font-caption);
+}
+.board {
+    --columns: 3;
+    margin-top: 16px;
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+.tile {
+    container-type: inline-size;
+    grid-column: span min(var(--span), var(--columns));
+    display: flex;
+    flex-direction: column;
+    scroll-margin-block: calc(var(--header) + var(--control-height) + 36px) 10px;
+}
+.tile:has(.metric, details) {
+    align-self: start;
+}
+.tile.editing {
+    border-color: var(--rim);
+}
+.tile:focus-within {
+    border-color: var(--accent);
+}
+.tools {
+    background: var(--canvas);
+    border-radius: 9px 9px 0 0;
+    padding: 6px 8px;
+    gap: 2px;
+    border-bottom: 1px solid var(--divider);
+}
+.tools app-form-field {
+    width: 106px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+.tools .handle {
+    display: grid;
+    place-items: center;
+    height: var(--control-height);
+    width: var(--control-height);
+    color: var(--muted);
+    touch-action: none;
+    cursor: grab;
+}
+.preview {
+    padding: 14px 18px;
+    box-shadow: var(--shadow-elevated);
+    font: var(--font-label);
+}
+.tile.cdk-drag-placeholder {
+    border: 2px dashed var(--accent);
+    background: var(--tint);
+}
+.tile.cdk-drag-placeholder > * {
+    visibility: hidden;
+}
+.empty {
+    padding: 44px 14px;
+    text-align: center;
+}
+.guidance {
+    margin-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+/* Let a single widget fill the row when the desktop grid no longer fits. */
+@container (582px < width <= 880px) {
+    .board {
+        display: flex;
+        flex-wrap: wrap;
+        --columns: 2;
+    }
+    .tile {
+        flex: 1 0 calc((100% + 16px) * min(var(--span), 2) / 2 - 16px);
+    }
+}
+@container (max-width: 582px) {
+    .board {
+        --columns: 1;
+    }
+    .tile {
+        scroll-margin-block-start: calc(
+            var(--header) + 2 * var(--control-height) + 44px
+        );
+    }
+    .dashboard-header > button {
+        width: 100%;
+    }
+    .dashboard-actions {
+        justify-content: space-between;
+        gap: 8px;
+        --control-padding: 10px;
+    }
+    .dashboard-actions > .row {
+        width: 100%;
+        margin: 0;
+    }
+    .dashboard-actions .row button {
+        flex: 1;
+    }
+    .guidance {
+        grid-template-columns: 1fr;
+    }
+}
+@container (max-width: 305px) {
+    .tools {
+        padding-inline: 3px;
+        gap: 0;
+    }
+    .tools app-form-field {
+        --control-padding: 8px;
+        width: 92px;
+        flex-shrink: 0;
+    }
+}

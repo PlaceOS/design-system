@@ -1,0 +1,239 @@
+<div class="chooser row spread wrap">
+    <div
+        class="segments"
+        role="group"
+        aria-label="Shared screen"
+        [style.--count]="modes.length"
+        [style.--index]="modes.indexOf(mode())"
+    >
+        @for (item of modes; track item) {
+            <button [attr.aria-pressed]="mode() === item" (click)="show(item)">
+                {{ item }}
+            </button>
+        }
+    </div>
+    <span class="row"><app-icon>touch_app</app-icon>48 px touch controls</span>
+</div>
+<div data-density="touch">
+    @if (mode() === 'Room panel' || mode() === 'Visitor kiosk') {
+        @let visitor = mode() === 'Visitor kiosk';
+        <section class="workspace" [attr.aria-label]="mode()">
+            <div class="split">
+                <div class="scene" [class.reception]="visitor">
+                    <div class="row spread">
+                        <img
+                            src="logo.svg"
+                            alt="PlaceOS"
+                            width="118"
+                            height="34"
+                        />
+                        <strong>{{ now }}</strong>
+                    </div>
+                    <div>
+                        <h2>{{ visitor ? 'Welcome' : room.name }}</h2>
+                        <div class="row wrap details">
+                            <span class="row"
+                                ><app-icon>location_on</app-icon
+                                >{{ room.building }} ·
+                                {{
+                                    visitor
+                                        ? 'Reception'
+                                        : 'Level ' + room.floor
+                                }}</span
+                            >
+                            @if (!visitor) {
+                                <span class="row"
+                                    ><app-icon>group</app-icon
+                                    >{{ room.seats }} seats</span
+                                >
+                            }
+                        </div>
+                    </div>
+                </div>
+                @if (visitor) {
+                    <app-visitor-kiosk />
+                } @else {
+                    <section class="booking" aria-label="Walk-up booking">
+                        <div role="status">
+                            <h2 class="row" [class.occupied]="booked()">
+                                <app-icon>{{
+                                    booked() ? 'event_busy' : 'check_circle'
+                                }}</app-icon>
+                                {{ booked() ? 'In use' : 'Available' }}
+                            </h2>
+                            <p>
+                                {{
+                                    booked()
+                                        ? 'Booked until ' + end()
+                                        : 'Free until ' + next
+                                }}
+                            </p>
+                        </div>
+                        @if (ending()) {
+                            <div>
+                                <h3>End this booking?</h3>
+                                <p>
+                                    Anyone can book {{ room.name }} immediately.
+                                </p>
+                            </div>
+                            <div class="booking-actions">
+                                <button btn #action (click)="confirmEnd(false)">
+                                    Keep booking
+                                </button>
+                                <button
+                                    btn
+                                    class="danger"
+                                    (click)="setBooking(0)"
+                                >
+                                    End now
+                                </button>
+                            </div>
+                        } @else if (booked()) {
+                            <div>
+                                <h3>Next reservation</h3>
+                                <p>{{ next }} – {{ reserved_until }}</p>
+                            </div>
+                            <div class="booking-actions">
+                                <button btn #action (click)="confirmEnd(true)">
+                                    End early
+                                </button>
+                                <button
+                                    btn
+                                    class="primary"
+                                    [disabled]="booked() >= 45"
+                                    (click)="setBooking(booked() + 15)"
+                                >
+                                    Extend 15 min
+                                </button>
+                            </div>
+                        } @else {
+                            <fieldset>
+                                <legend>Booking duration</legend>
+                                <div class="durations">
+                                    @for (minutes of durations; track minutes) {
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name="duration"
+                                                [checked]="
+                                                    duration() === minutes
+                                                "
+                                                (change)="duration.set(minutes)"
+                                            />
+                                            {{ minutes }} min
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                            <button
+                                btn
+                                #action
+                                class="primary book"
+                                (click)="setBooking(duration())"
+                            >
+                                <app-icon>event_available</app-icon>Book until
+                                {{ end() }}
+                            </button>
+                        }
+                    </section>
+                }
+            </div>
+            @if (!visitor) {
+                <section class="schedule" aria-label="Room schedule">
+                    <div class="row spread wrap">
+                        <h3>Today</h3>
+                        <p class="row">
+                            <app-icon>event</app-icon>Reserved {{ next }} –
+                            {{ reserved_until }}
+                        </p>
+                    </div>
+                    <div class="track" aria-hidden="true">
+                        <span class="past"></span>
+                        @if (booked()) {
+                            <span
+                                class="current"
+                                [style.width.%]="(booked() / 120) * 100"
+                            ></span>
+                        }
+                        <span class="reserved"></span>
+                        <span class="now"></span>
+                    </div>
+                    <div class="row spread ticks" aria-hidden="true">
+                        @for (tick of ticks; track tick) {
+                            <span>{{ tick }}</span>
+                        }
+                    </div>
+                </section>
+            }
+        </section>
+        @if (visitor) {
+            <p class="hint row">
+                <app-icon>science</app-icon>Use sample code 2468. No messages
+                are sent.
+            </p>
+        }
+    }
+    <div [hidden]="mode() !== 'Controls'">
+        @defer (when mode() === 'Controls') {
+            <app-room-controls />
+        }
+    </div>
+    @if (mode() === 'Signage') {
+        <section
+            class="workspace board"
+            aria-label="Lobby display"
+            [attr.aria-live]="paused() ? 'polite' : 'off'"
+        >
+            <header class="row spread wrap">
+                <div>
+                    <p>{{ room.building }}</p>
+                    <h2>Level {{ floor() }}</h2>
+                </div>
+                <strong>{{ now }}</strong>
+            </header>
+            @for (space of directory(); track space.name) {
+                <div
+                    class="entry row spread wrap"
+                    role="group"
+                    [attr.aria-label]="space.name"
+                >
+                    <div>
+                        <h3>{{ space.name }}</h3>
+                        <p>{{ space.seats }} seats</p>
+                    </div>
+                    <div>
+                        <strong class="row" [attr.data-status]="space.status">
+                            <app-icon>{{
+                                space.status === 'Offline'
+                                    ? 'cloud_off'
+                                    : space.status === 'In use'
+                                      ? 'event_busy'
+                                      : 'check_circle'
+                            }}</app-icon>
+                            {{ space.status }}
+                        </strong>
+                        @if (space.until) {
+                            <p>Until {{ space.until }}</p>
+                        }
+                    </div>
+                </div>
+            }
+        </section>
+        <div class="playback row wrap">
+            <p>
+                {{
+                    paused()
+                        ? 'Rotation paused.'
+                        : 'Showing each floor for 12 seconds.'
+                }}
+            </p>
+            <button btn (click)="paused.set(!paused())">
+                <app-icon>{{ paused() ? 'play_arrow' : 'pause' }}</app-icon
+                >{{ paused() ? 'Resume' : 'Pause' }}
+            </button>
+            <button btn (click)="nextFloor()">
+                Next floor<app-icon>arrow_forward</app-icon>
+            </button>
+        </div>
+    }
+</div>

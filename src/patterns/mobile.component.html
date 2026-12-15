@@ -1,0 +1,422 @@
+<div class="workspace layout-demo">
+    <div class="stage">
+        <section
+            #phone
+            class="phone"
+            aria-label="Mobile app preview"
+            [style.--reveal.px]="reveal"
+            data-density="touch"
+        >
+            <div class="screen" [inert]="!!sheet()">
+                <div
+                    #scroll
+                    class="content"
+                    tabindex="-1"
+                    (keydown.escape)="revealed.set(null)"
+                >
+                    <header>
+                        <div class="row spread">
+                            <span class="row"
+                                ><app-icon>location_on</app-icon>North
+                                Tower</span
+                            >
+                            <app-avatar name="Avery Chen" />
+                        </div>
+                        <h2>{{ tab() }}</h2>
+                        <span>Tuesday, 15 December</span>
+                    </header>
+                    @if (message()) {
+                        <div class="inline-alert success" role="status">
+                            <app-icon class="alert-icon">check_circle</app-icon>
+                            <span class="alert-message">{{ message() }}</span>
+                            <button
+                                aria-label="Dismiss message"
+                                (click)="message.set('')"
+                            >
+                                <app-icon>close</app-icon>
+                            </button>
+                        </div>
+                    }
+                    @if (tab() === 'Today') {
+                        <h3 class="row spread">
+                            My bookings <span>{{ bookings().length }}</span>
+                        </h3>
+                        <div class="listing">
+                            @for (booking of bookings(); track booking.start) {
+                                <div class="swipe">
+                                    @if (
+                                        revealed() === booking.start ||
+                                        dragging() === booking.start
+                                    ) {
+                                        <button
+                                            class="revoke"
+                                            [inert]="
+                                                revealed() !== booking.start
+                                            "
+                                            [attr.aria-label]="
+                                                'Cancel ' +
+                                                booking.title +
+                                                ' at ' +
+                                                time(booking.start)
+                                            "
+                                            (click)="
+                                                open(
+                                                    { kind: 'cancel', booking },
+                                                    row
+                                                )
+                                            "
+                                        >
+                                            <app-icon>event_busy</app-icon
+                                            >Cancel
+                                        </button>
+                                    }
+                                    <button
+                                        #row
+                                        class="appointment row"
+                                        [class.moving]="
+                                            dragging() === booking.start
+                                        "
+                                        [style.transform]="
+                                            'translateX(' +
+                                            offset(booking.start) +
+                                            'px)'
+                                        "
+                                        (pointerdown)="
+                                            beginDrag($event, booking.start)
+                                        "
+                                        (pointermove)="move($event)"
+                                        (pointerup)="release($event)"
+                                        (pointercancel)="stopDrag()"
+                                        (click)="tap($event, booking, row)"
+                                        aria-haspopup="dialog"
+                                    >
+                                        <span class="time"
+                                            >{{ time(booking.start)
+                                            }}<small>{{
+                                                time(booking.start + 30)
+                                            }}</small></span
+                                        >
+                                        <span class="name"
+                                            >{{ booking.title
+                                            }}<small
+                                                >{{ booking.room.name }} · Level
+                                                {{ booking.room.floor }}</small
+                                            ></span
+                                        >
+                                        <app-icon>chevron_right</app-icon>
+                                    </button>
+                                </div>
+                            } @empty {
+                                <div class="nothing">
+                                    <app-icon>event_available</app-icon>
+                                    <p>No bookings today.</p>
+                                    <button btn (click)="navigate('Spaces')">
+                                        Explore spaces
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    } @else {
+                        <h3 class="row spread">
+                            {{
+                                tab() === 'Spaces'
+                                    ? 'Meeting rooms'
+                                    : 'Saved rooms'
+                            }}<span>{{ visible().length }}</span>
+                        </h3>
+                        <div class="listing">
+                            @for (room of visible(); track room.name) {
+                                @let marked = saved().includes(room);
+                                <div class="space row">
+                                    <button
+                                        #space
+                                        class="row"
+                                        (click)="
+                                            open({ kind: 'new' }, space, room)
+                                        "
+                                        aria-haspopup="dialog"
+                                        [attr.aria-label]="
+                                            'Book ' +
+                                            room.name +
+                                            ', Level ' +
+                                            room.floor +
+                                            ', ' +
+                                            room.seats +
+                                            ' seats'
+                                        "
+                                    >
+                                        <app-icon>meeting_room</app-icon>
+                                        <span class="name"
+                                            >{{ room.name
+                                            }}<small
+                                                >Level {{ room.floor }} ·
+                                                {{ room.seats }} seats</small
+                                            ></span
+                                        >
+                                    </button>
+                                    <button
+                                        btn
+                                        class="square quiet"
+                                        [attr.aria-label]="'Save ' + room.name"
+                                        [attr.aria-pressed]="marked"
+                                        (click)="toggleSaved(room)"
+                                    >
+                                        <app-icon>{{
+                                            marked
+                                                ? 'bookmark_added'
+                                                : 'bookmark_add'
+                                        }}</app-icon>
+                                    </button>
+                                </div>
+                            } @empty {
+                                <div class="nothing">
+                                    <app-icon>bookmark</app-icon>
+                                    <p>Save a room to find it here.</p>
+                                    <button btn (click)="navigate('Spaces')">
+                                        Explore spaces
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                <button
+                    btn
+                    #fab
+                    class="primary fab"
+                    [class.left]="left()"
+                    aria-label="Book a room"
+                    aria-haspopup="dialog"
+                    (click)="open({ kind: 'new' }, fab)"
+                >
+                    <app-icon>add</app-icon>Book
+                </button>
+                <nav aria-label="Mobile navigation">
+                    @for (
+                        destination of destinations;
+                        track destination.label
+                    ) {
+                        <button
+                            [attr.aria-current]="
+                                tab() === destination.label ? 'page' : null
+                            "
+                            (click)="navigate(destination.label)"
+                        >
+                            <app-icon>{{ destination.icon }}</app-icon
+                            >{{ destination.label }}
+                        </button>
+                    }
+                </nav>
+            </div>
+            @if (sheet(); as panel) {
+                <div class="scrim" (click)="dismiss()" aria-hidden="true"></div>
+                <section
+                    cdkTrapFocus
+                    class="bottom-sheet"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="sheet-title"
+                    [class.moving]="dragging() === 'sheet'"
+                    [style.translate]="
+                        '0 ' + (dragging() === 'sheet' ? distance() : 0) + 'px'
+                    "
+                    (keydown.escape)="dismiss()"
+                >
+                    <div class="sheet-head row spread">
+                        <div
+                            class="grip"
+                            aria-hidden="true"
+                            (pointerdown)="beginDrag($event, 'sheet')"
+                            (pointermove)="move($event)"
+                            (pointerup)="release($event)"
+                            (pointercancel)="stopDrag()"
+                        ></div>
+                        <h2 id="sheet-title">
+                            {{
+                                panel.kind === 'new'
+                                    ? 'Book a room'
+                                    : panel.kind === 'detail'
+                                      ? 'Booking details'
+                                      : 'Cancel booking?'
+                            }}
+                        </h2>
+                        <button
+                            btn
+                            #close
+                            class="square quiet"
+                            aria-label="Close sheet"
+                            (click)="dismiss()"
+                        >
+                            <app-icon>close</app-icon>
+                        </button>
+                    </div>
+                    @if (panel.kind === 'new') {
+                        <div class="options">
+                            <fieldset>
+                                <legend>North Tower</legend>
+                                @for (room of spaces; track room.name) {
+                                    <label class="row room-option">
+                                        <input
+                                            type="radio"
+                                            name="mobile-room"
+                                            [checked]="selected_room() === room"
+                                            (change)="selected_room.set(room)"
+                                        />
+                                        {{ room.name
+                                        }}<small
+                                            >Level {{ room.floor }} ·
+                                            {{ room.seats }} seats</small
+                                        >
+                                    </label>
+                                }
+                            </fieldset>
+                            <fieldset>
+                                <legend>Today · 30 minutes</legend>
+                                <div class="slots">
+                                    @for (slot of times; track slot) {
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name="mobile-time"
+                                                [checked]="start() === slot"
+                                                [disabled]="
+                                                    !free().includes(slot)
+                                                "
+                                                (change)="start.set(slot)"
+                                            />
+                                            {{ time(slot) }}
+                                        </label>
+                                    }
+                                </div>
+                            </fieldset>
+                        </div>
+                        <footer>
+                            @if (free().length) {
+                                <button btn class="primary" (click)="book()">
+                                    Book {{ selected_room().name }} at
+                                    {{ time(start()) }}
+                                </button>
+                            } @else {
+                                <p>Your schedule is full today.</p>
+                                <button btn (click)="dismiss()">Close</button>
+                            }
+                        </footer>
+                    } @else {
+                        @let booking = panel.booking;
+                        <div class="options details">
+                            <h3>{{ booking.title }}</h3>
+                            <p class="row">
+                                <app-icon>schedule</app-icon>Today ·
+                                {{ time(booking.start) }} –
+                                {{ time(booking.start + 30) }}
+                            </p>
+                            <p class="row">
+                                <app-icon>location_on</app-icon
+                                >{{ booking.room.name }} · Level
+                                {{ booking.room.floor }}
+                            </p>
+                            @if (panel.kind === 'cancel') {
+                                <p>
+                                    This will release the room for someone else.
+                                </p>
+                            }
+                        </div>
+                        <footer>
+                            @if (panel.kind === 'cancel') {
+                                <button btn (click)="dismiss()">
+                                    Keep booking
+                                </button>
+                                <button
+                                    btn
+                                    class="danger"
+                                    (click)="cancel(booking)"
+                                >
+                                    Cancel booking
+                                </button>
+                            } @else {
+                                <button
+                                    btn
+                                    class="destructive"
+                                    (click)="confirm(booking)"
+                                >
+                                    Cancel booking
+                                </button>
+                            }
+                        </footer>
+                    }
+                </section>
+            }
+        </section>
+    </div>
+    <aside [inert]="!!sheet()">
+        <div class="row spread">
+            <h2>Try the interactions</h2>
+            <button btn class="quiet" (click)="reset()">
+                <app-icon>refresh</app-icon>Reset
+            </button>
+        </div>
+        <div class="guide">
+            <button class="row" (click)="navigate('Spaces')">
+                <app-icon>view_carousel</app-icon
+                ><span
+                    >Bottom navigation<small
+                        >Open Spaces, save a room and find it in Saved.</small
+                    ></span
+                ><app-icon>chevron_right</app-icon>
+            </button>
+            <button class="row" #create (click)="open({ kind: 'new' }, create)">
+                <app-icon>add_circle</app-icon
+                ><span
+                    >Floating action<small
+                        >Use Book from any screen to reserve a room.</small
+                    ></span
+                ><app-icon>chevron_right</app-icon>
+            </button>
+            <button
+                class="row"
+                [disabled]="!bookings().length"
+                (click)="previewSwipe()"
+            >
+                <app-icon>swipe_left</app-icon
+                ><span
+                    >Swipe actions<small
+                        >Swipe a booking left to reveal Cancel. Swipe right to
+                        hide it.</small
+                    ></span
+                ><app-icon>chevron_right</app-icon>
+            </button>
+            <button
+                class="row"
+                #details
+                [disabled]="!bookings().length"
+                (click)="
+                    open({ kind: 'detail', booking: bookings()[0] }, details)
+                "
+            >
+                <app-icon>vertical_align_bottom</app-icon
+                ><span
+                    >Bottom sheet<small
+                        >Tap a booking for details. Drag the handle down or tap
+                        Close.</small
+                    ></span
+                ><app-icon>chevron_right</app-icon>
+            </button>
+        </div>
+        <div class="row wrap spread placement">
+            <h3>Book button position</h3>
+            <div
+                class="segments"
+                role="group"
+                aria-label="Book button position"
+                [style.--index]="left() ? 0 : 1"
+            >
+                <button [attr.aria-pressed]="left()" (click)="place(true)">
+                    Left
+                </button>
+                <button [attr.aria-pressed]="!left()" (click)="place(false)">
+                    Right
+                </button>
+            </div>
+        </div>
+    </aside>
+</div>

@@ -1,0 +1,389 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.workspace {
+    --gutter: 20px;
+}
+.filters {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) 175px 160px auto;
+    gap: 12px;
+    padding: 16px var(--gutter);
+}
+.search {
+    width: auto;
+    min-width: 0;
+}
+.search app-icon,
+input::placeholder {
+    color: var(--muted);
+}
+.data-table {
+    border-spacing: 0;
+    scroll-margin-top: var(--header);
+    width: 100%;
+    text-align: left;
+    font-size: var(--control-text);
+}
+th,
+td {
+    padding: 0 var(--gutter);
+    border-top: 1px solid var(--divider);
+    height: var(--table-row-height);
+}
+th {
+    text-align: left;
+    font-weight: 500;
+}
+thead {
+    position: sticky;
+    top: var(--header);
+    z-index: 1;
+}
+thead th {
+    background: var(--canvas);
+    height: var(--control-height);
+    font-size: max(13px, var(--control-text) - 1px);
+    color: var(--muted);
+}
+thead th button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-height);
+    gap: 6px;
+    padding: 0;
+    border-radius: 4px;
+}
+thead th app-icon {
+    font-size: 16px;
+}
+thead [aria-sort],
+thead th button:hover {
+    color: var(--text);
+}
+thead [aria-sort] app-icon {
+    color: var(--accent);
+}
+[data-col='seats'] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+[data-col='status'] {
+    width: 17%;
+    padding-left: 3%;
+}
+thead [data-col='name'] {
+    width: 26%;
+}
+thead [data-col='building'] {
+    width: 19%;
+}
+thead [data-col='floor'] {
+    width: 14%;
+}
+.pick,
+.actions {
+    width: 1%;
+    padding-inline: 0;
+}
+.pick {
+    padding-left: calc(var(--gutter) - 8px);
+}
+.pick .choice {
+    width: var(--control-height);
+    justify-content: center;
+}
+.actions {
+    padding-right: var(--gutter);
+}
+[data-col='name'],
+tbody th {
+    padding-left: 4px;
+}
+tbody tr.selected {
+    background: var(--tint);
+    box-shadow: inset 3px 0 var(--primary);
+}
+tbody tr.selected .room-icon {
+    background: var(--surface);
+}
+tbody tr:not(.selected):has(th):hover {
+    background: var(--canvas);
+}
+.room-icon {
+    color: var(--accent);
+    background: var(--tint);
+    border-radius: var(--control-radius);
+    width: calc(var(--icon-size) + 12px);
+    height: calc(var(--icon-size) + 12px);
+}
+.empty {
+    text-align: center;
+    padding: 36px 16px;
+}
+.pagination {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px 24px;
+    border-top: 1px solid var(--divider);
+    padding: 14px var(--gutter);
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.pagination output {
+    margin-right: auto;
+}
+.pagination app-form-field {
+    color: var(--text);
+    min-width: calc(var(--control-height) + 32px);
+}
+.page-buttons {
+    gap: 4px;
+    color: var(--text);
+}
+.page-buttons button[aria-current='page'] {
+    color: var(--accent);
+    background: var(--tint);
+    border-color: currentColor;
+}
+.selection {
+    display: none;
+}
+.selection.active {
+    display: table-row;
+}
+.selection td {
+    background: var(--surface);
+    padding-block: 8px;
+}
+.selection.active td {
+    background: var(--tint);
+}
+.selection output {
+    font-weight: 550;
+    color: var(--text);
+}
+.selection .select-all {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent);
+    padding: 0 6px;
+    min-height: var(--control-height);
+}
+.select-all:hover {
+    text-decoration: underline;
+}
+.clear-selection {
+    margin-left: auto;
+}
+.feedback {
+    margin: 0 var(--gutter) 14px;
+    scroll-margin-top: var(--header);
+}
+.room-actions strong {
+    display: block;
+    font: var(--font-caption);
+    color: var(--muted);
+    padding: 6px var(--control-padding) 9px;
+    border-bottom: 1px solid var(--divider);
+}
+.room-actions .offline {
+    color: var(--error);
+}
+.notes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    margin-top: 28px;
+}
+.notes h2 {
+    margin-bottom: 7px;
+    font-size: 15px;
+    gap: 7px;
+}
+.notes app-icon {
+    font-size: 20px;
+    color: var(--muted);
+}
+.mobile,
+button.mobile {
+    display: none;
+}
+@container (max-width: 770px) {
+    .workspace {
+        --gutter: 12px;
+    }
+    .filters {
+        grid-template-columns: minmax(144px, 1fr) 160px 148px auto;
+        gap: 8px;
+    }
+    .pagination {
+        column-gap: 12px;
+    }
+    [data-col='status'] {
+        padding-left: var(--gutter);
+    }
+    .notes {
+        gap: 18px;
+    }
+}
+@container (max-width: 720px) {
+    .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding-block: 12px;
+    }
+    .search {
+        grid-column: 1/-1;
+    }
+    .filters .clear {
+        grid-column: 2;
+        justify-self: end;
+    }
+    button.sort-by {
+        display: inline-flex;
+        grid-area: 3 / 1;
+        justify-self: start;
+        white-space: nowrap;
+    }
+    .columns,
+    tbody td[data-col]:not([data-col='status']) {
+        display: none;
+    }
+    th,
+    td {
+        padding-block: 12px;
+    }
+    .selection {
+        display: table-row;
+    }
+    .selection td {
+        padding: 0 12px 0 4px;
+        background: var(--canvas);
+    }
+    .selection.active td {
+        padding-block: 6px;
+    }
+    .selection .choice {
+        display: flex;
+        padding-inline: calc((var(--control-height) - var(--icon-size)) / 2);
+    }
+    .selection .row {
+        gap: 2px;
+    }
+    .selection .select-all {
+        order: 4;
+    }
+    .clear-selection span {
+        display: none;
+    }
+    .clear-selection {
+        width: var(--control-height);
+        padding-inline: 0;
+    }
+    .actions {
+        padding-inline: 8px;
+    }
+    .room-icon {
+        display: none;
+    }
+    .description {
+        display: block;
+        color: var(--muted);
+        font: var(--font-caption);
+    }
+    [data-col='status'] {
+        padding-left: 0;
+        text-align: right;
+    }
+    .page-buttons {
+        width: 100%;
+        justify-content: center;
+    }
+    .notes {
+        grid-template-columns: 1fr;
+    }
+}
+@container (max-width: 405px) {
+    .filters button[btn] {
+        font-size: 13px;
+        padding-inline: 8px;
+        gap: 4px;
+    }
+    .selection .select-all {
+        width: 100%;
+        text-align: left;
+        padding-left: 14px;
+        min-height: 32px;
+    }
+    .selection button[btn],
+    .selection output {
+        font-size: 13px;
+    }
+    .selection button[btn] {
+        padding-inline: 8px;
+        gap: 4px;
+    }
+    .description .building {
+        display: block;
+    }
+    .description .building + .separator,
+    .description .separator:has(+ .building) {
+        display: none;
+    }
+    tbody th {
+        padding-right: 4px;
+        overflow-wrap: anywhere;
+    }
+    .actions {
+        padding-inline: 6px;
+    }
+
+    .page-buttons {
+        justify-content: space-between;
+    }
+    .page-buttons button.quiet {
+        display: none;
+    }
+    .page-buttons .page-label {
+        display: block;
+        font-weight: 500;
+    }
+    .state {
+        font-size: 12px;
+        padding-inline: 7px;
+    }
+    .per-page {
+        gap: 6px;
+    }
+}
+@container (max-width: 360px) {
+    .selection .primary app-icon {
+        display: none;
+    }
+    .state::before {
+        display: none;
+    }
+    .actions {
+        padding-inline: 4px;
+    }
+    .pick {
+        padding-left: 0;
+    }
+    .per-page .suffix {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+    .filters app-form-field {
+        grid-column: 1/-1;
+    }
+    button.sort-by {
+        grid-row: 4;
+    }
+    .pagination {
+        font-size: 12px;
+    }
+}

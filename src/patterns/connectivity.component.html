@@ -1,0 +1,279 @@
+@let state = status();
+@let sending = command() === 'sending';
+@let unknown = command() === 'unknown';
+<section class="workspace" aria-labelledby="monitor-title">
+    <header class="bar row spread wrap">
+        <h2 id="monitor-title" class="row">
+            <app-icon>sensors</app-icon>Room monitor
+        </h2>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+    </header>
+    <div class="simulation">
+        <div class="stage">
+            <section class="monitor panel" aria-labelledby="room-title">
+                <header class="row spread wrap">
+                    <div class="row">
+                        <app-icon class="badge-icon">meeting_room</app-icon>
+                        <div>
+                            <h3 id="room-title">Banksia</h3>
+                            <p>North Tower · Level 3</p>
+                        </div>
+                    </div>
+                    <span class="row signal" [attr.data-tone]="state.tone">
+                        @if (recovering()) {
+                            <app-spinner diameter="16" [label]="state.label" />
+                        } @else {
+                            <app-icon>{{ state.icon }}</app-icon>
+                        }
+                        {{ state.label }}
+                    </span>
+                </header>
+                <div
+                    #banner
+                    tabindex="-1"
+                    class="banner"
+                    role="status"
+                    aria-atomic="true"
+                >
+                    @if (!live() || notice()) {
+                        <div class="inline-alert" [class]="state.tone">
+                            <app-icon class="alert-icon">{{
+                                live() ? 'check' : state.icon
+                            }}</app-icon>
+                            <span class="alert-message">{{
+                                notice() || state.message
+                            }}</span>
+                            @if (state.action) {
+                                <button (click)="recover()">
+                                    {{ state.action }}
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="readings">
+                    <p class="row timestamp">
+                        <app-icon>history</app-icon
+                        >{{ live() ? 'Updated' : 'Last update' }}
+                        {{ updated() }}
+                    </p>
+                    <div class="values">
+                        <div>
+                            <span class="row"
+                                ><app-icon>groups</app-icon>Occupancy</span
+                            >
+                            <strong
+                                >{{ reading().people }}
+                                <small>of 8 seats</small></strong
+                            >
+                        </div>
+                        <div>
+                            <span class="row"
+                                ><app-icon>thermostat</app-icon
+                                >Temperature</span
+                            >
+                            <strong>{{ reading().temperature }} °C</strong>
+                        </div>
+                    </div>
+                    <div class="power row spread">
+                        <div class="row">
+                            <app-icon>tv</app-icon>
+                            <div>
+                                <h4 id="power-label">Display power</h4>
+                                <p id="power-status" aria-live="polite">
+                                    @if (unknown) {
+                                        No reply. Reconnect to check the
+                                        display.
+                                    } @else if (sending) {
+                                        Waiting for the display…
+                                    } @else if (!live()) {
+                                        Last reported
+                                        {{ display() ? 'on' : 'off' }}. Controls
+                                        paused.
+                                    } @else {
+                                        {{ display() ? 'On' : 'Off' }}
+                                    }
+                                </p>
+                            </div>
+                        </div>
+                        @if (sending) {
+                            <app-spinner
+                                diameter="18"
+                                label="Updating display"
+                            />
+                        }
+                        @if (unknown) {
+                            <span class="signal" data-tone="warning"
+                                >Unknown</span
+                            >
+                        } @else {
+                            <label class="choice">
+                                <input
+                                    type="checkbox"
+                                    role="switch"
+                                    aria-labelledby="power-label"
+                                    aria-describedby="power-status"
+                                    [checked]="sending ? !display() : display()"
+                                    [disabled]="!live() || sending"
+                                    (change)="toggleDisplay()"
+                                />
+                            </label>
+                        }
+                    </div>
+                </div>
+                <div class="note">
+                    <div class="row spread">
+                        <label for="room-note">Room note</label>
+                        <span class="row note-state" aria-live="polite">
+                            <app-icon>{{
+                                queued()
+                                    ? 'schedule'
+                                    : changed()
+                                      ? 'edit_note'
+                                      : 'cloud_done'
+                            }}</app-icon>
+                            {{
+                                queued()
+                                    ? 'Queued'
+                                    : changed()
+                                      ? 'Draft'
+                                      : saved()
+                                        ? 'Saved'
+                                        : 'No note'
+                            }}
+                        </span>
+                    </div>
+                    <textarea
+                        rows="2"
+                        id="room-note"
+                        [formField]="field"
+                        aria-describedby="note-hint"
+                    ></textarea>
+                    <div class="row spread wrap">
+                        <p id="note-hint">
+                            @if (queued()) {
+                                This note will sync when the room updates.
+                            } @else if (!live() && changed()) {
+                                Queue this note to sync after recovery.
+                            } @else if (changed()) {
+                                Save this note for the room team.
+                            } @else if (saved()) {
+                                Note saved to Banksia.
+                            } @else {
+                                Enter a note for the room team.
+                            }
+                        </p>
+                        <button
+                            btn
+                            [class.primary]="!queued()"
+                            [disabled]="!changed() || !note().trim()"
+                            (click)="saveNote()"
+                        >
+                            {{
+                                queued()
+                                    ? 'Cancel sync'
+                                    : live()
+                                      ? 'Save note'
+                                      : 'Queue note'
+                            }}
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <section class="scenarios" aria-labelledby="scenarios-title">
+            <h2 id="scenarios-title">Connection simulator</h2>
+            <p>Try a disruption and recover from the room monitor.</p>
+            <div class="options">
+                <button
+                    class="row"
+                    [disabled]="connection() === 'offline'"
+                    (click)="disconnect('offline')"
+                >
+                    <app-icon>wifi_off</app-icon>
+                    <span
+                        >Disconnect<small
+                            >Keep the last readings and edit a note
+                            offline.</small
+                        ></span
+                    >
+                    <app-icon>chevron_right</app-icon>
+                </button>
+                <button
+                    class="row"
+                    [disabled]="!live() || sending"
+                    (click)="disconnect('stale')"
+                >
+                    <app-icon>history</app-icon>
+                    <span
+                        >Pause updates<small
+                            >Show readings from 12 minutes ago while the network
+                            is available.</small
+                        ></span
+                    >
+                    <app-icon>chevron_right</app-icon>
+                </button>
+                <button
+                    class="row"
+                    [disabled]="!live() || sending"
+                    (click)="toggleDisplay(true)"
+                >
+                    <app-icon>sync_problem</app-icon>
+                    <span
+                        >Interrupt a command<small
+                            >Change the display power and disconnect before the
+                            reply arrives.</small
+                        ></span
+                    >
+                    <app-icon>chevron_right</app-icon>
+                </button>
+            </div>
+            <label class="choice row spread">
+                <span
+                    >Fail next recovery<small
+                        >Make the next reconnect or refresh fail once.</small
+                    ></span
+                >
+                <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="fail_next()"
+                    [disabled]="recovering()"
+                    (change)="fail_next.set(!fail_next())"
+                />
+            </label>
+        </section>
+    </div>
+</section>
+<section class="workspace pattern-guide" aria-labelledby="rules-title">
+    <h2 id="rules-title">Recovery patterns</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>history</app-icon>Stale data</h3>
+            <p>
+                Keep the last readings visible. Show when they arrived and pause
+                actions that need current data.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>cloud_upload</app-icon>Pending changes
+            </h3>
+            <p>
+                Keep drafts through a failed attempt. Let people review or
+                cancel a queued change before it syncs.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>sync_problem</app-icon>Missing replies
+            </h3>
+            <p>
+                Check what the device did before offering another command. A
+                lost reply can follow a successful change.
+            </p>
+        </div>
+    </div>
+</section>

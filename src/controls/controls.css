@@ -1,0 +1,625 @@
+@import './messages.css';
+
+/* Control styles shared by the specimens and the room editor. */
+.placeos-ui {
+    font: var(--font-body);
+    color: var(--text);
+    background: var(--canvas);
+}
+.placeos-ui :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+.placeos-ui :is(input, button) {
+    font: inherit;
+    color: inherit;
+}
+.placeos-ui button {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+}
+.placeos-ui button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+app-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    line-height: 1;
+    font-size: var(--icon-size);
+}
+app-icon > div {
+    display: grid;
+    place-items: center;
+}
+button[btn] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(2 * var(--space));
+    padding: 0 var(--control-padding);
+    font-size: var(--control-text);
+    font-weight: 500;
+    min-height: calc(var(--control-height) - var(--raised-offset));
+    margin-bottom: var(--raised-offset);
+    border: 1px solid var(--outline);
+    border-radius: var(--control-radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+    transition:
+        transform var(--hover),
+        box-shadow var(--hover),
+        background var(--hover);
+}
+button[btn].square {
+    width: var(--control-height);
+    padding: 0;
+}
+button[btn].primary,
+button[btn].danger {
+    --base: color-mix(in srgb, var(--primary) 65%, black);
+    background: var(--primary);
+    color: var(--primary-content);
+    border-color: var(--base);
+    box-shadow: 0 var(--raised-offset) 0 var(--base);
+}
+button[btn].danger {
+    --primary: #be2726;
+    --primary-content: white;
+}
+.theme-dark button[btn]:is(.primary, .danger) {
+    border-color: color-mix(in srgb, var(--primary) 65%, white);
+}
+button[btn].quiet {
+    background: none;
+    box-shadow: none;
+    border-color: transparent;
+}
+button[btn].destructive {
+    color: var(--error);
+}
+button[btn]:is(:disabled, .quiet) {
+    box-shadow: none;
+    min-height: var(--control-height);
+    margin-bottom: 0;
+}
+@media (hover: hover) {
+    button[btn].quiet:enabled:hover {
+        background: var(--inset);
+    }
+    button[btn]:not(.quiet):enabled:hover {
+        transform: translateY(
+            calc(var(--raised-offset) - var(--raised-hover-offset))
+        );
+        box-shadow: 0 var(--raised-hover-offset) 0 var(--base, var(--drop));
+    }
+}
+button[btn]:not(.quiet):enabled:is(:active, [aria-expanded='true']) {
+    transform: translateY(var(--raised-offset));
+    box-shadow: none;
+    transition:
+        transform var(--press),
+        box-shadow var(--press);
+}
+.segments {
+    --count: 2;
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+    padding: 3px;
+    background: var(--inset);
+    border-radius: calc(var(--control-radius) + 2px);
+    border: 1px solid var(--divider);
+    box-shadow: var(--shadow-inset);
+    isolation: isolate;
+}
+.segments::before {
+    content: '';
+    grid-area: 1/1;
+    z-index: -1;
+    background: var(--surface);
+    border-radius: var(--control-radius);
+    box-shadow:
+        0 1px 0 var(--rim),
+        0 0 0 1px var(--divider);
+    transform: translateX(calc(var(--index, 0) * 100%));
+    transition: transform var(--spring);
+}
+.segments button {
+    grid-row: 1;
+    min-height: calc(var(--control-height) - 8px);
+    color: var(--muted);
+    font-size: var(--control-text);
+    font-weight: 500;
+    border-radius: var(--control-radius);
+    padding: 0 var(--control-padding);
+}
+.segments button:first-child {
+    grid-column: 1;
+}
+.segments button[aria-pressed='true'] {
+    color: var(--text);
+}
+.field-label,
+legend {
+    display: block;
+    font-size: var(--control-text);
+    font-weight: 500;
+    margin-bottom: 6px;
+}
+app-form-field,
+app-select {
+    display: block;
+    min-width: 0;
+}
+.field-box,
+.search {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height);
+    padding: 0 var(--control-padding);
+    gap: 8px;
+    font-size: var(--control-text);
+    border: 1px solid var(--outline);
+    background: var(--inset);
+    box-shadow: var(--shadow-inset);
+    border-radius: var(--control-radius);
+    transition: border-color var(--hover);
+}
+.field-box:focus-within,
+.search:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+.placeos-ui :is(.field-box, .search) :is(input, app-select) {
+    background: transparent;
+    min-width: 0;
+    flex: 1;
+    border: none;
+    outline: none;
+    padding: 0;
+}
+.field-subscript [error] {
+    display: none;
+}
+.field-invalid [hint] {
+    display: none;
+}
+.field-invalid [error] {
+    display: block;
+    color: var(--error);
+    font-size: 13px;
+    margin-top: 4px;
+}
+.field-invalid .field-box {
+    border-color: var(--error);
+}
+app-select {
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+}
+.select-arrow {
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    margin: -4px 1px 0 8px;
+}
+.select-value {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: var(--control-text);
+    min-height: var(--control-height);
+}
+.choice input {
+    flex: none;
+    cursor: pointer;
+    margin: 0;
+    appearance: none;
+    display: grid;
+    place-items: center;
+    background: var(--inset);
+    border: 1px solid var(--outline);
+    box-shadow: var(--shadow-inset);
+    border-radius: 5px;
+    width: var(--icon-size);
+    height: var(--icon-size);
+}
+.choice input:indeterminate,
+.choice input:checked {
+    background: var(--primary);
+    border-color: color-mix(in srgb, var(--primary) 76%, var(--text));
+    box-shadow: none;
+    animation: select var(--spring);
+}
+.choice input:not([role='switch']):checked::before {
+    content: '';
+    width: 55%;
+    height: 30%;
+    border-left: 2px solid var(--primary-content);
+    border-bottom: 2px solid var(--primary-content);
+    transform: translateY(-1px) rotate(-45deg);
+}
+.choice input:indeterminate::before {
+    content: '';
+    background: var(--primary-content);
+    width: 60%;
+    height: 2px;
+}
+.choice input[role='switch'] {
+    appearance: none;
+    position: relative;
+    border: 1px solid var(--outline);
+    border-radius: 6px;
+    box-shadow: var(--shadow-inset);
+    width: 40px;
+    height: 22px;
+    background: var(--inset);
+    transition: background var(--hover);
+    animation: none;
+}
+.choice input[role='switch']::before {
+    content: '×';
+    position: absolute;
+    left: 1px;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    color: #5c6277;
+    background: white;
+    font: 600 14px/1 var(--font);
+    border-radius: 4px;
+    box-shadow: 0 1px 0 var(--drop);
+    transition: transform var(--spring);
+}
+.choice input[role='switch']:checked {
+    background: var(--primary);
+    border-color: var(--base, var(--primary));
+    box-shadow: inset 0 1px #0003;
+}
+.choice input[role='switch']:checked::before {
+    content: '✓';
+    color: #292f5b;
+    transform: translateX(17px);
+}
+.select-panel,
+.cdk-menu,
+.dialog {
+    background: var(--surface);
+    border: 1px solid var(--rim);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 4px;
+    box-shadow: var(--shadow-floating);
+    animation: appear var(--menu-enter);
+}
+.select-panel {
+    width: 100%;
+    max-height: min(280px, 45dvh);
+    overflow-y: auto;
+}
+.cdk-menu {
+    min-width: 175px;
+    margin-block: 5px;
+}
+app-option,
+.cdk-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control-height);
+    padding: 0 var(--control-padding);
+    font-size: var(--control-text);
+    border-radius: 5px;
+    cursor: pointer;
+    width: 100%;
+}
+app-option.active,
+app-option:hover,
+.cdk-menu button:hover,
+.cdk-menu button:focus-visible {
+    background: var(--inset);
+}
+app-option[aria-selected='true'] {
+    background: var(--tint);
+    color: var(--accent);
+    font-weight: 500;
+}
+.state {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    border-radius: 6px;
+    padding: 3px 9px;
+    white-space: nowrap;
+    font-size: max(12px, var(--control-text) - 1px);
+    font-weight: 500;
+    color: var(--success);
+    background: var(--success-surface);
+}
+.state::before {
+    content: '';
+    border-radius: 50%;
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+}
+.state[data-status='In use'] {
+    color: var(--info);
+    background: var(--info-surface);
+}
+.state[data-status='Offline'] {
+    color: var(--error);
+    background: var(--error-surface);
+}
+.placeos-ui .cdk-overlay-dark-backdrop {
+    background: var(--backdrop);
+}
+.dialog {
+    padding: 0;
+    border-radius: 10px;
+    box-shadow: var(--shadow-elevated);
+    animation: appear var(--dialog-enter);
+}
+.cdk-dialog-container {
+    outline: none;
+}
+.cdk-dialog-container .dialog {
+    max-height: 90dvh;
+    overflow: auto;
+}
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: scale(0.975);
+    }
+}
+@keyframes select {
+    from {
+        transform: scale(0.94);
+    }
+    65% {
+        transform: scale(1.07);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .placeos-ui *,
+    .placeos-ui *::before,
+    .placeos-ui *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+    button[btn]:not(.quiet):enabled:is(
+            :hover,
+            :active,
+            [aria-expanded='true']
+        ) {
+        transform: none;
+    }
+}
+@media (forced-colors: active) {
+    .placeos-ui :focus-visible,
+    .field-box:focus-within,
+    .search:focus-within {
+        outline-color: Highlight;
+    }
+    .nav-links a[aria-current],
+    .segments button[aria-pressed='true'] {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .choice input,
+    .choice input[role='switch'] {
+        appearance: auto;
+    }
+    .choice input::before,
+    .choice input[role='switch']::before {
+        display: none;
+    }
+}
+
+.drawer .cdk-dialog-container .dialog {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+    box-shadow: var(--shadow-drawer);
+    animation: drawer-enter var(--dialog-enter);
+}
+@keyframes drawer-enter {
+    from {
+        transform: translateX(100%);
+    }
+}
+
+/* Loading states */
+.empty {
+    text-align: center;
+    padding: 20px 16px;
+}
+.empty > app-icon {
+    font-size: 28px;
+    color: var(--muted);
+}
+.empty p {
+    margin: 4px 0 14px;
+}
+.skeleton {
+    display: block;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--divider);
+    animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+.spinner {
+    display: inline-flex;
+    flex: none;
+}
+.spinner svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+.spinner circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 10;
+    stroke-linecap: round;
+}
+.spinner .spin {
+    animation: turn 950ms linear infinite;
+}
+.spinner .spin circle {
+    /* Override the inline dash length used for determinate progress. */
+    stroke-dasharray: 195 283 !important;
+}
+@keyframes turn {
+    to {
+        transform: rotate(270deg);
+    }
+}
+.progress-bar {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+    background: var(--inset);
+    box-shadow: var(--shadow-inset);
+    border-radius: 4px;
+}
+.progress-fill,
+.progress-loop {
+    height: 100%;
+    background: var(--primary);
+    border-radius: inherit;
+    transition: width var(--hover);
+}
+.progress-loop {
+    width: 40%;
+    animation: progress-loop 1.5s ease-in-out infinite;
+}
+@keyframes progress-loop {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(250%);
+    }
+}
+@media (forced-colors: active) {
+    .progress-fill,
+    .progress-loop,
+    .skeleton {
+        forced-color-adjust: none;
+        background: Highlight;
+    }
+}
+.cdk-overlay-pane.toast-pane {
+    pointer-events: none;
+}
+.toast-enter {
+    animation: toast-in var(--menu-enter);
+}
+.toast-leave {
+    interactivity: inert;
+    animation: toast-in var(--hover) reverse;
+}
+@supports not (interactivity: inert) {
+    .toast-leave button {
+        visibility: hidden;
+    }
+}
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+.tooltip-panel {
+    max-width: 14rem;
+    padding: 6px 10px;
+    font: var(--font-caption);
+    border: 1px solid var(--rim);
+    border-radius: 6px;
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+    overflow-wrap: anywhere;
+}
+
+/* Use the same link states in the reference and the example. */
+.nav-links a,
+.nav-links .collapse {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--control-height);
+    padding-inline: 12px;
+    border-radius: 7px;
+    font-weight: 450;
+}
+.nav-links a app-icon,
+.nav-links .collapse {
+    color: var(--muted);
+}
+.nav-links a:hover,
+.nav-links .collapse:hover {
+    background: var(--inset);
+}
+.nav-links a[aria-current] {
+    color: var(--accent);
+    background: var(--tint);
+    font-weight: 550;
+}
+.nav-links a[aria-current] app-icon {
+    color: inherit;
+}
+
+/* Tabs change the panel within a page. */
+.placeos-ui .tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    border-bottom: 1px solid var(--divider);
+}
+.placeos-ui .tabs .tab {
+    flex: 0 0 auto;
+    min-height: calc(var(--control-height) + 4px);
+    padding-inline: clamp(6px, 2cqi, 16px);
+    border-bottom: 3px solid transparent;
+    border-radius: 5px 5px 0 0;
+    font-size: var(--control-text);
+    font-weight: 500;
+    color: var(--muted);
+    transition:
+        color var(--hover),
+        border-color var(--hover);
+}
+.placeos-ui .tabs .tab:hover {
+    background: var(--inset);
+}
+.placeos-ui .tabs [aria-selected='true'] {
+    color: var(--accent);
+    border-color: var(--primary);
+}
+.placeos-ui .tabs .tab:focus-visible {
+    outline-offset: -3px;
+}

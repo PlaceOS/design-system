@@ -1,0 +1,247 @@
+<section class="workspace" aria-labelledby="attachment-title">
+    <header class="row spread">
+        <div class="row">
+            <app-icon class="badge-icon">docs</app-icon>
+            <div>
+                <h2 id="attachment-title">Meeting attachments</h2>
+                <p>Project planning · Banksia</p>
+            </div>
+        </div>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+    </header>
+    <div
+        class="drop-zone"
+        [class.dragging]="dragging()"
+        (dragover)="dragOver($event)"
+        (dragleave)="dragging.set(false)"
+        (drop)="drop($event)"
+    >
+        <app-icon>cloud_upload</app-icon>
+        <h3>{{ dragging() ? 'Release to add files' : 'Drop files here' }}</h3>
+        <p id="file-rules">
+            PDF, PNG, JPG, CSV or TXT · Up to 5 files, 5 MB each
+        </p>
+        <div class="row wrap">
+            <input
+                #picker
+                type="file"
+                multiple
+                hidden
+                aria-label="Meeting files"
+                [accept]="accept"
+                (change)="chooseFiles(picker)"
+            />
+            <button
+                #choose
+                btn
+                class="primary"
+                aria-describedby="file-rules"
+                (click)="picker.click()"
+            >
+                <app-icon>upload</app-icon>Choose files
+            </button>
+            <button btn (click)="samples()">Try sample files</button>
+        </div>
+    </div>
+    @if (errors().length) {
+        <div class="inline-alert error" role="alert">
+            <app-icon class="alert-icon">error</app-icon>
+            <div class="alert-message">
+                @for (error of errors(); track $index) {
+                    <div>{{ error }}</div>
+                }
+            </div>
+            <button aria-label="Dismiss file errors" (click)="errors.set([])">
+                <app-icon>close</app-icon>
+            </button>
+        </div>
+    }
+    <div class="queue-header row spread wrap">
+        <div class="row" role="status">
+            <h3>Files</h3>
+            <span class="count">{{ files().length }} of {{ limit }}</span>
+            <span class="total">{{ attached() }} attached</span>
+        </div>
+        <label class="choice"
+            >Fail next upload
+            <input
+                type="checkbox"
+                role="switch"
+                [checked]="fail_next()"
+                (change)="fail_next.set(!fail_next())"
+            />
+        </label>
+    </div>
+    @if (files().length) {
+        <ul aria-label="Meeting files">
+            @for (item of files(); track item.file) {
+                @let name = item.file.name;
+                @let uploading = item.state === 'uploading';
+                @let failed = item.state === 'failed';
+                @let complete = item.state === 'attached';
+                <li>
+                    <button
+                        class="file row"
+                        [attr.aria-label]="'Preview ' + name"
+                        aria-haspopup="dialog"
+                        (click)="open(item)"
+                    >
+                        <span class="tile" [attr.data-kind]="item.kind">
+                            @if (item.kind === 'image') {
+                                <app-icon>photo_album</app-icon>
+                                <img
+                                    #thumbnail
+                                    [src]="item.url"
+                                    alt=""
+                                    (error)="thumbnail.hidden = true"
+                                />
+                            } @else {
+                                <app-icon>{{
+                                    item.kind === 'pdf'
+                                        ? 'description'
+                                        : name.toLowerCase().endsWith('.csv')
+                                          ? 'list'
+                                          : 'docs'
+                                }}</app-icon>
+                            }
+                        </span>
+                        <span class="meta">
+                            <strong>{{ name }}</strong>
+                            <span>{{ item.size }}</span>
+                        </span>
+                    </button>
+                    <div class="state-cell">
+                        @if (uploading) {
+                            <div class="row meter">
+                                <app-progress-bar
+                                    [label]="'Uploading ' + name"
+                                    [value]="item.progress"
+                                />
+                                <span>{{ item.progress }}%</span>
+                            </div>
+                        } @else if (complete) {
+                            <span class="attached row"
+                                ><app-icon>check</app-icon>Attached</span
+                            >
+                        } @else if (failed) {
+                            <span class="failed row" role="alert"
+                                ><app-icon>error</app-icon>Upload failed<span
+                                    class="cdk-visually-hidden"
+                                >
+                                    for {{ name }}</span
+                                ></span
+                            >
+                        } @else {
+                            <span class="cancelled">Cancelled</span>
+                        }
+                    </div>
+                    <div class="file-actions row">
+                        @if (!complete) {
+                            <button
+                                btn
+                                [class.quiet]="uploading"
+                                [attr.aria-label]="
+                                    (uploading
+                                        ? 'Cancel upload of '
+                                        : 'Retry upload of ') + name
+                                "
+                                (click)="uploading ? cancel(item) : retry(item)"
+                            >
+                                @if (!uploading) {
+                                    <app-icon>refresh</app-icon>
+                                }
+                                {{ uploading ? 'Cancel' : 'Retry' }}
+                            </button>
+                        } @else {
+                            <a
+                                class="icon-action"
+                                [href]="item.url"
+                                [download]="name"
+                                [attr.aria-label]="'Download ' + name"
+                                title="Download"
+                            >
+                                <app-icon>download</app-icon>
+                            </a>
+                        }
+                        <button
+                            btn
+                            class="quiet square"
+                            [attr.aria-label]="'Remove ' + name"
+                            title="Remove"
+                            (click)="remove(item)"
+                        >
+                            <app-icon>close</app-icon>
+                        </button>
+                    </div>
+                </li>
+            }
+        </ul>
+    } @else {
+        <p class="empty">No files yet. Try the sample agenda and room list.</p>
+    }
+</section>
+<section class="sheet tips">
+    <div>
+        <h2>Preview and download</h2>
+        <p>
+            Select a file name to preview an image or text. Download an attached
+            file to open it in another app.
+        </p>
+    </div>
+    <div>
+        <h2>Recover from an error</h2>
+        <p>
+            Turn on Fail next upload, then add files. Retry the failed file
+            without selecting it again. Other uploads continue.
+        </p>
+    </div>
+</section>
+<ng-template #preview>
+    @if (selected(); as item) {
+        <div class="dialog preview">
+            <header class="row spread">
+                <div>
+                    <h2>{{ item.file.name }}</h2>
+                    <p>{{ item.size }}</p>
+                </div>
+                <button
+                    btn
+                    class="quiet square"
+                    aria-label="Close preview"
+                    (click)="close()"
+                >
+                    <app-icon>close</app-icon>
+                </button>
+            </header>
+            <div class="content">
+                @if (preview_error()) {
+                    <p>
+                        Preview unavailable. Check that the file opens on your
+                        device.
+                    </p>
+                } @else if (item.kind === 'image') {
+                    <img
+                        [src]="item.url"
+                        [alt]="item.file.name"
+                        (error)="preview_error.set(true)"
+                    />
+                } @else if (item.kind === 'text') {
+                    <pre>{{ text() }}</pre>
+                    @if (item.file.size > preview_bytes) {
+                        <p>Showing the first 8 KB.</p>
+                    }
+                } @else {
+                    <app-icon>description</app-icon>
+                    <p>Download this PDF to view it on your device.</p>
+                }
+            </div>
+            <footer class="row">
+                <a [href]="item.url" [download]="item.file.name" class="row"
+                    ><app-icon>download</app-icon>Download file</a
+                >
+            </footer>
+        </div>
+    }
+</ng-template>

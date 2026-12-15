@@ -1,0 +1,24 @@
+:host {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--control-height);
+    height: var(--control-height);
+    border-radius: 50%;
+    background: var(--info-surface);
+    color: var(--info);
+    font-size: max(12px, var(--control-text) - 1px);
+    font-weight: 550;
+}
+:host([data-tone='1']) {
+    background: var(--tint);
+    color: var(--accent);
+}
+:host([data-tone='2']) {
+    background: var(--success-surface);
+    color: var(--success);
+}
+:host([data-tone='3']) {
+    background: var(--warning-surface);
+    color: var(--warning);
+}

@@ -1,0 +1,328 @@
+@if (dashboard()) {
+    <app-dashboard>
+        <ng-container [ngTemplateOutlet]="heading" />
+        @for (metric of metrics(); track metric.key) {
+            <ng-template [appWidget]="metric.label">
+                <ng-container
+                    [ngTemplateOutlet]="card"
+                    [ngTemplateOutletContext]="{ $implicit: metric }"
+                />
+            </ng-template>
+        }
+        <ng-template appWidget="Daily room hours" [columns]="2">
+            <ng-container [ngTemplateOutlet]="trend" />
+        </ng-template>
+        <ng-template appWidget="Room status">
+            <section class="rooms" aria-labelledby="status-heading">
+                <h2 id="status-heading">Room status</h2>
+                <p>Current availability in North Tower</p>
+                <ul>
+                    @for (room of tower_rooms; track room.name) {
+                        <li class="row spread wrap">
+                            <div>
+                                <h3>{{ room.name }}</h3>
+                                <p>
+                                    Level {{ room.floor }} ·
+                                    {{ room.seats }} seats
+                                </p>
+                            </div>
+                            <span
+                                class="state"
+                                [attr.data-status]="room.status"
+                                >{{ room.status }}</span
+                            >
+                        </li>
+                    }
+                </ul>
+                <p>
+                    {{ available_rooms }} of {{ tower_rooms.length }} rooms
+                    available now
+                </p>
+            </section>
+        </ng-template>
+        <ng-template appWidget="Utilisation by room" [optional]="true">
+            <ng-container [ngTemplateOutlet]="breakdown" />
+        </ng-template>
+        <ng-template appWidget="Daily data" [columns]="3" [optional]="true">
+            <ng-container [ngTemplateOutlet]="table" />
+        </ng-template>
+    </app-dashboard>
+} @else {
+    <ng-container [ngTemplateOutlet]="heading" />
+    <section class="metrics" aria-label="Room totals">
+        @for (metric of metrics(); track metric.key) {
+            <ng-container
+                [ngTemplateOutlet]="card"
+                [ngTemplateOutletContext]="{ $implicit: metric }"
+            />
+        }
+    </section>
+    <div class="charts">
+        <ng-container [ngTemplateOutlet]="trend" />
+        <ng-container [ngTemplateOutlet]="breakdown" />
+    </div>
+    <ng-container [ngTemplateOutlet]="table" />
+    <section class="sheet guidance">
+        <div>
+            <h2>Trends over time</h2>
+            <p>
+                Use lines to compare values over time. Pair each colour with a
+                marker and line style. Select a legend item to hide or show its
+                line.
+            </p>
+        </div>
+        <div>
+            <h2>Comparisons</h2>
+            <p>
+                Compare periods of equal length. Start bars at zero and show the
+                value next to each label. Include a table for exact values.
+            </p>
+        </div>
+    </section>
+}
+<ng-template #heading>
+    <header class="row spread wrap">
+        <div class="row">
+            <app-icon class="badge-icon">corporate_fare</app-icon>
+            <div>
+                <h2>North Tower</h2>
+                <p aria-live="polite">
+                    {{ range() }} · {{ rooms().length }} rooms
+                </p>
+            </div>
+        </div>
+        <div
+            class="segments"
+            role="group"
+            aria-label="Reporting period"
+            [style.--index]="period() === 7 ? 0 : 1"
+        >
+            @for (length of periods; track length) {
+                <button
+                    [attr.aria-pressed]="period() === length"
+                    (click)="setPeriod(length)"
+                >
+                    {{ length }} days
+                </button>
+            }
+        </div>
+    </header>
+</ng-template>
+<ng-template #card let-metric>
+    <article
+        class="metric"
+        [class.workspace]="!dashboard()"
+        [attr.data-series]="metric.key"
+    >
+        <h3>{{ metric.label }}</h3>
+        <div class="row spread">
+            <strong>{{ metric.total }}</strong>
+            <svg
+                class="spark"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+            >
+                <polyline [attr.points]="metric.points" />
+            </svg>
+        </div>
+        <p class="row wrap">
+            @if (metric.difference) {
+                <span class="delta">
+                    <app-icon>{{
+                        metric.difference > 0
+                            ? 'arrow_upward'
+                            : 'arrow_downward'
+                    }}</app-icon>
+                    <span class="cdk-visually-hidden">{{
+                        metric.difference > 0 ? 'Up' : 'Down'
+                    }}</span>
+                    {{ metric.change
+                    }}{{ metric.key === 'bookings' ? '' : ' h' }}
+                </span>
+            } @else {
+                No change
+            }
+            vs previous {{ period() }} days
+        </p>
+    </article>
+</ng-template>
+<ng-template #trend>
+    <section
+        class="trend"
+        [class.workspace]="!dashboard()"
+        aria-labelledby="daily-heading"
+    >
+        <div class="row spread wrap">
+            <h2 id="daily-heading">Daily room hours</h2>
+            <div class="legend row" role="group" aria-label="Visible series">
+                @for (line of lines(); track line.key) {
+                    <button
+                        [attr.data-series]="line.key"
+                        [attr.aria-pressed]="hidden() !== line.key"
+                        [attr.aria-disabled]="
+                            hidden() !== null && hidden() !== line.key
+                        "
+                        (click)="toggle(line.key)"
+                    >
+                        <span class="key" aria-hidden="true"></span
+                        >{{ line.label }}
+                    </button>
+                }
+            </div>
+        </div>
+        <div
+            class="plot"
+            [class.fortnight]="period() === 14"
+            [style.--days]="period()"
+        >
+            <div class="grid" aria-hidden="true">
+                @for (tick of ticks; track tick) {
+                    <span>{{ tick }} h</span>
+                }
+            </div>
+            <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+            >
+                @for (line of visible(); track line.key) {
+                    <polyline
+                        [attr.data-series]="line.key"
+                        [attr.points]="line.points"
+                    />
+                }
+            </svg>
+            <div
+                class="columns"
+                role="group"
+                aria-label="Daily values"
+                aria-describedby="plot-help"
+                (pointerleave)="
+                    $event.pointerType === 'mouse' && active.set(null)
+                "
+            >
+                @for (day of columns(); track day.name; let index = $index) {
+                    <button
+                        [tabIndex]="cursor() === index ? 0 : -1"
+                        [attr.aria-label]="day.name"
+                        [class.active]="active() === index"
+                        (pointerenter)="
+                            $event.pointerType === 'mouse' && active.set(index)
+                        "
+                        (focus)="focus(index)"
+                        (click)="focus(index)"
+                        (blur)="active.set(null)"
+                        (keydown)="onKey($event, index)"
+                    >
+                        @for (value of day.values; track value.key) {
+                            <span
+                                aria-hidden="true"
+                                class="marker"
+                                [attr.data-series]="value.key"
+                                [style.bottom.%]="value.height"
+                            ></span>
+                        }
+                        <span class="tick" aria-hidden="true"
+                            ><span>{{ day.weekday }} </span>{{ day.tick }}</span
+                        >
+                    </button>
+                }
+            </div>
+            @let index = active();
+            @if (index !== null) {
+                @let current = columns()[index];
+                <div
+                    class="readout"
+                    role="tooltip"
+                    [style.--position]="((index + 0.5) * 100) / period() + '%'"
+                    [class.low]="current.below"
+                >
+                    <strong>{{ current.label }}</strong>
+                    @for (value of current.values; track value.key) {
+                        <div class="row" [attr.data-series]="value.key">
+                            <span class="key" aria-hidden="true"></span>
+                            {{ value.label }}
+                            <strong>{{ value.hours }} h</strong>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        <p id="plot-help">Hover, tap or use the arrow keys to check a day.</p>
+    </section>
+</ng-template>
+<ng-template #breakdown>
+    <section
+        class="breakdown"
+        [class.workspace]="!dashboard()"
+        aria-labelledby="room-heading"
+    >
+        <h2 id="room-heading">Utilisation by room</h2>
+        <p>Share of available hours occupied</p>
+        <ol>
+            @for (room of rooms(); track room.name) {
+                <li>
+                    <div class="row spread">
+                        <strong>{{ room.name }}</strong>
+                        <span>{{ room.hours }} of {{ capacity() }} h</span>
+                        <strong>{{ room.percent }}%</strong>
+                    </div>
+                    <div class="track" aria-hidden="true">
+                        <div [style.width.%]="room.percent"></div>
+                    </div>
+                </li>
+            }
+        </ol>
+        <p>Each room is available 8 hours a day.</p>
+    </section>
+</ng-template>
+<ng-template #table>
+    <details [class.workspace]="!dashboard()" [open]="dashboard()">
+        <summary class="row spread">
+            <span class="row"><app-icon>list</app-icon>Daily data</span>
+            <app-icon>expand_more</app-icon>
+        </summary>
+        <div
+            class="table-scroll"
+            role="region"
+            aria-label="Daily data"
+            tabindex="0"
+        >
+            <table>
+                <caption class="cdk-visually-hidden">
+                    North Tower,
+                    {{
+                        range()
+                    }}
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        @for (metric of metrics(); track metric.key) {
+                            <th scope="col">{{ metric.label }}</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (day of days(); track day.label) {
+                        <tr>
+                            <th scope="row">{{ day.label }}</th>
+                            @for (metric of metrics(); track metric.key) {
+                                <td>{{ day[metric.key] }}</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row">Total</th>
+                        @for (metric of metrics(); track metric.key) {
+                            <td>{{ metric.total }}</td>
+                        }
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </details>
+</ng-template>

@@ -1,0 +1,453 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+    --gap: 16px;
+    --gutter: 22px;
+}
+[data-series='bookings'] {
+    --ink: var(--chart-3);
+}
+[data-series='booked'] {
+    --ink: var(--chart-1);
+}
+[data-series='occupied'] {
+    --ink: var(--chart-2);
+}
+header p,
+.metric p,
+.trend p,
+.breakdown p,
+.rooms p,
+.breakdown span,
+.grid,
+.tick,
+.readout {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+.metrics,
+.charts,
+.guidance {
+    display: grid;
+    gap: var(--gap);
+}
+.metrics,
+.charts,
+details.workspace {
+    margin-top: var(--gap);
+}
+.metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.metric,
+.trend,
+.breakdown,
+.rooms {
+    padding: 18px var(--gutter);
+}
+.metric h3,
+.rooms h3 {
+    font: var(--font-label);
+}
+.metric strong {
+    font: var(--font-heading);
+    font-size: 34px;
+    letter-spacing: -1px;
+}
+.metric .row {
+    gap: 6px;
+    margin-top: 6px;
+}
+.spark {
+    width: 40%;
+    max-width: 120px;
+    height: 36px;
+    overflow: visible;
+}
+polyline {
+    stroke: var(--ink);
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+.spark polyline {
+    stroke-width: 2;
+}
+.delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-weight: 550;
+    color: var(--text);
+}
+.delta app-icon {
+    font-size: 16px;
+}
+.charts {
+    grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr);
+}
+.trend,
+.breakdown {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.legend {
+    gap: 4px;
+}
+.legend button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control-height);
+    padding: 0 8px;
+    border-radius: var(--control-radius);
+    font: var(--font-caption);
+    font-weight: 500;
+}
+.legend button[aria-disabled='false']:hover {
+    background: var(--inset);
+}
+.legend button[aria-pressed='false'] {
+    color: var(--muted);
+    text-decoration: line-through;
+    --ink: var(--muted);
+}
+.legend button[aria-disabled='true'] {
+    cursor: default;
+}
+.key {
+    position: relative;
+    width: 24px;
+    border-top: 2px solid var(--ink);
+}
+.marker,
+.key::before {
+    position: absolute;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    transform: translate(-50%, 50%);
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--surface);
+}
+.key::before {
+    content: '';
+    bottom: 1px;
+}
+[data-series='occupied'] .key {
+    border-top-style: dashed;
+}
+[data-series='occupied'] .key::before,
+.marker[data-series='occupied'] {
+    border-radius: 2px;
+    background: var(--ink);
+}
+.plot polyline[data-series='occupied'] {
+    stroke-dasharray: 6 6;
+}
+.plot {
+    position: relative;
+    margin: 24px 0 46px 40px;
+    min-height: 216px;
+    flex: 1;
+}
+.grid,
+.plot svg,
+.columns {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.grid {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.grid span {
+    height: 0;
+    line-height: 0;
+    white-space: nowrap;
+    margin-left: -40px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+.grid span::after {
+    content: '';
+    width: calc(100% - 40px);
+    margin-left: auto;
+    border-top: 1px solid var(--divider);
+}
+.columns {
+    display: grid;
+    grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+}
+.columns button {
+    position: relative;
+    padding: 0;
+    scroll-margin-top: calc(var(--header) + 8px);
+}
+.columns button.active::before {
+    content: '';
+    position: absolute;
+    inset: 0 50%;
+    border-left: 1px dashed var(--muted);
+}
+.active .marker {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.tick {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+.active .tick {
+    color: var(--text);
+    font-weight: 550;
+}
+.fortnight .columns button:nth-child(even) .tick {
+    display: none;
+}
+.readout {
+    position: absolute;
+    top: 8px;
+    left: clamp(82px, var(--position), 100% - 82px);
+    transform: translateX(-50%);
+    width: 164px;
+    padding: 7px 12px;
+    pointer-events: none;
+    box-shadow: var(--shadow-floating);
+    background: var(--surface);
+    border: 1px solid var(--outline);
+    border-radius: 8px;
+    color: var(--text);
+}
+.readout.low {
+    top: auto;
+    bottom: 8px;
+}
+.readout .row {
+    gap: 6px;
+    margin-top: 4px;
+}
+.readout strong,
+.breakdown strong {
+    font-weight: 550;
+    margin-left: auto;
+}
+.rooms h2,
+.breakdown h2 {
+    margin: 7px 0 4px;
+}
+.breakdown ol {
+    padding: 0;
+    margin: 22px 0;
+    list-style: none;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 18px;
+}
+.breakdown strong:first-child {
+    margin-left: 0;
+}
+.breakdown strong:last-child {
+    margin: 0;
+    text-align: right;
+    min-width: 38px;
+}
+.breakdown span {
+    margin-left: auto;
+}
+.track {
+    height: 10px;
+    margin-top: 8px;
+    background: var(--inset);
+    border-radius: 3px;
+}
+.track div {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--chart-2);
+}
+summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 14px var(--gutter);
+    font-weight: 500;
+    min-height: var(--table-row-height);
+}
+summary::-webkit-details-marker {
+    display: none;
+}
+summary app-icon {
+    color: var(--muted);
+}
+details[open] summary > app-icon {
+    transform: rotate(180deg);
+}
+.table-scroll {
+    overflow-x: auto;
+    border-radius: 0 0 10px 10px;
+}
+table {
+    width: 100%;
+    text-align: right;
+    border-spacing: 0;
+    font-size: var(--control-text);
+}
+th,
+td {
+    border-top: 1px solid var(--divider);
+    padding: 0 var(--gutter);
+    height: var(--table-row-height);
+    white-space: nowrap;
+}
+th,
+tfoot {
+    font-weight: 500;
+}
+thead th {
+    background: var(--canvas);
+    font-size: 13px;
+    color: var(--muted);
+    height: var(--control-height);
+}
+th:first-child {
+    position: sticky;
+    left: 0;
+    text-align: left;
+    background: var(--surface);
+}
+thead th:first-child {
+    background: var(--canvas);
+}
+.guidance {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 28px;
+}
+@container (max-width:865px) {
+    .charts {
+        grid-template-columns: 1fr;
+    }
+    .metric,
+    .trend,
+    .breakdown,
+    .rooms,
+    details {
+        --gutter: 16px;
+    }
+    .rooms h2,
+    .breakdown h2 {
+        margin-top: 0;
+    }
+}
+@container (max-width:660px) {
+    header .segments {
+        width: 100%;
+    }
+    .metrics,
+    .guidance {
+        grid-template-columns: 1fr;
+    }
+    .metrics {
+        gap: 8px;
+    }
+    .metric {
+        padding-block: 12px;
+        position: relative;
+    }
+    .metric .row {
+        margin-top: 2px;
+    }
+    .metric strong {
+        font-size: 26px;
+    }
+    .spark {
+        position: absolute;
+        right: 12px;
+        width: 30%;
+    }
+    .tick span {
+        display: none;
+    }
+    .legend {
+        margin-left: -8px;
+    }
+    .trend > .row {
+        gap: 0 10px;
+    }
+    .grid,
+    .tick {
+        font-size: 12px;
+    }
+    th,
+    td {
+        padding: 4px 6px;
+        white-space: normal;
+    }
+    th:first-child {
+        width: 30%;
+        padding-inline-start: 10px;
+    }
+    th:last-child,
+    td:last-child {
+        padding-inline-end: 10px;
+    }
+    .plot {
+        margin-left: 34px;
+    }
+    .grid span {
+        margin-left: -34px;
+    }
+    .grid span::after {
+        width: calc(100% - 34px);
+    }
+    .guidance {
+        margin-top: 16px;
+    }
+}
+
+header {
+    flex: 1 1 400px;
+}
+.metric,
+.rooms,
+.trend,
+.breakdown {
+    flex: 1;
+}
+.metric:not(.workspace) {
+    padding-block: 18px;
+}
+.metric:not(.workspace) strong {
+    font-size: 32px;
+}
+.metric:not(.workspace) .row {
+    margin-top: 6px;
+}
+.rooms {
+    display: flex;
+    flex-direction: column;
+}
+.rooms ul {
+    display: grid;
+    margin: 10px 0 14px;
+    padding: 0;
+    flex: 1;
+}
+.rooms li {
+    padding-block: 14px;
+}
+.rooms li + li {
+    border-top: 1px solid var(--divider);
+}

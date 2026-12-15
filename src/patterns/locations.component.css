@@ -1,0 +1,500 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.workspace {
+    --pad: 18px;
+    overflow: clip;
+}
+.filters {
+    gap: 12px;
+    padding: 16px var(--pad);
+    border-bottom: 1px solid var(--divider);
+}
+.filters app-form-field {
+    width: 190px;
+}
+.filters app-form-field:nth-child(2) {
+    width: 148px;
+}
+.filters .segments {
+    margin-left: auto;
+}
+.filters app-icon,
+.search app-icon,
+input::placeholder,
+.name app-icon {
+    color: var(--muted);
+}
+.filters label {
+    margin-left: 6px;
+}
+.mobile-bar {
+    display: none;
+}
+button.clear-search {
+    color: var(--accent);
+    font: var(--font-caption);
+    font-weight: 500;
+    gap: 3px;
+    padding: 0;
+    min-height: var(--control-height);
+}
+.panes {
+    display: grid;
+    --sidebar: 276px;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr);
+}
+.directory {
+    border-right: 1px solid var(--divider);
+    min-width: 0;
+}
+.search {
+    width: auto;
+    margin: 14px;
+}
+.entries > h2,
+.mobile-bar {
+    color: var(--muted);
+    font: var(--font-caption);
+    font-weight: 500;
+    background: var(--canvas);
+    border-block: 1px solid var(--divider);
+    padding: 5px var(--pad);
+}
+button.entry {
+    width: 100%;
+    font-size: var(--control-text);
+    min-height: calc(var(--control-height) + 4px);
+    padding: 7px 14px;
+    text-align: left;
+    gap: 6px;
+}
+.entry + .entry {
+    border-top: 1px solid var(--divider);
+}
+.entry:hover {
+    background: var(--canvas);
+}
+.entry[aria-pressed='true'] {
+    background: var(--tint);
+    box-shadow: inset 3px 0 var(--primary);
+}
+.entry[aria-pressed='true'] .name,
+.entry[aria-pressed='true'] app-icon {
+    color: var(--accent);
+}
+.name {
+    gap: 8px;
+    font-weight: 500;
+}
+small {
+    display: block;
+    color: var(--muted);
+    font: var(--font-caption);
+}
+.entry:focus-visible,
+.viewport:focus-visible {
+    outline-offset: -3px;
+}
+.availability {
+    gap: 5px;
+    color: var(--muted);
+    white-space: nowrap;
+    font: var(--font-caption);
+}
+[data-state='Available'] {
+    --ink: var(--success);
+    --wash: var(--success-surface);
+}
+[data-state='In use'] {
+    --ink: var(--info);
+    --wash: var(--info-surface);
+}
+[data-state='Offline'] {
+    --ink: var(--error);
+    --wash: var(--error-surface);
+}
+.symbol {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ink);
+}
+[data-state='In use'] .symbol {
+    border-radius: 2px;
+}
+[data-state='Offline'] .symbol {
+    background: transparent;
+    border: 2px solid var(--ink);
+    width: 11px;
+    height: 11px;
+}
+[data-state='Offline'] .symbol::before {
+    content: '';
+    width: 9px;
+    height: 2px;
+    transform: rotate(-45deg);
+    background: var(--ink);
+}
+.empty {
+    text-align: center;
+    padding: 24px 8px;
+}
+.empty h2 {
+    margin-bottom: 12px;
+}
+.map {
+    position: relative;
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: max(470px, calc((100cqi - var(--sidebar)) * 0.625 + 72px));
+    background:
+        radial-gradient(
+                circle,
+                color-mix(in srgb, var(--muted) 19%, transparent) 1px,
+                transparent 1.1px
+            )
+            center/16px 16px,
+        var(--canvas);
+}
+.map-bar {
+    padding: 14px var(--pad) 0;
+}
+.legend {
+    gap: 14px;
+}
+.zoom {
+    gap: 6px;
+}
+.zoom button:not(.square) {
+    min-width: 66px;
+    padding-inline: 6px;
+    font-variant-numeric: tabular-nums;
+}
+.viewport {
+    overflow: auto;
+    min-width: 0;
+    contain: size;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+}
+.viewport.zoomed {
+    cursor: grab;
+    overscroll-behavior: contain;
+}
+.viewport.zoomed:active {
+    cursor: grabbing;
+}
+.plan {
+    flex: none;
+    position: relative;
+    margin-block: auto;
+    aspect-ratio: 8/5;
+    container: plan / inline-size;
+}
+svg {
+    width: 100%;
+    display: block;
+    pointer-events: none;
+    --wall: color-mix(in srgb, var(--muted) 72%, var(--surface));
+    --line: color-mix(in srgb, var(--outline) 65%, var(--surface));
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.slab {
+    fill: var(--surface);
+    stroke: var(--wall);
+    stroke-width: 6px;
+}
+.room-fill {
+    fill: var(--canvas);
+}
+.room-fill.active {
+    fill: var(--tint);
+}
+.wall,
+.door,
+.partition,
+.route {
+    fill: none;
+}
+.wall {
+    stroke: var(--wall);
+    stroke-width: 5;
+}
+.door {
+    stroke: var(--line);
+    stroke-width: 1.5;
+}
+.partition {
+    stroke: var(--line);
+    stroke-width: 3;
+}
+.windows {
+    stroke: var(--info);
+    stroke-width: 3;
+    stroke-dasharray: 39 5;
+    opacity: 0.7;
+}
+.seat,
+.furniture {
+    stroke: var(--line);
+    stroke-width: 1.4px;
+}
+.seat {
+    fill: var(--divider);
+}
+.furniture {
+    fill: var(--inset);
+}
+.screen {
+    fill: var(--outline);
+}
+.rug {
+    fill: var(--info-surface);
+}
+.pot {
+    fill: var(--success-surface);
+    stroke: var(--divider);
+    stroke-width: 3;
+}
+.leaf {
+    fill: color-mix(in srgb, var(--success) 55%, var(--success-surface));
+    stroke: var(--success);
+    stroke-width: 0.8px;
+}
+svg text {
+    text-anchor: middle;
+    font: 500 15px var(--font);
+    fill: var(--muted);
+}
+.halo {
+    fill: var(--tint);
+    stroke: var(--primary);
+    stroke-width: 1.5;
+}
+.pin {
+    fill: var(--primary);
+}
+.route {
+    stroke: var(--primary);
+    stroke-width: 5px;
+    stroke-dasharray: 8 9;
+}
+button.marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    gap: 6px;
+    justify-content: center;
+    padding: 0 10px;
+    height: clamp(28px, 4.5cqi, var(--control-height));
+    font-size: clamp(12px, 1.94cqi, var(--control-text));
+    font-weight: 550;
+    border: 1px solid color-mix(in srgb, var(--ink) 65%, var(--surface));
+    border-radius: var(--control-radius);
+    background: var(--wash);
+    color: var(--ink);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--ink) 45%, var(--surface));
+    white-space: nowrap;
+}
+.marker:hover {
+    outline: 2px solid var(--outline);
+    outline-offset: 2px;
+}
+.marker[aria-pressed='true'] {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--primary);
+    box-shadow:
+        0 0 0 2px var(--primary),
+        0 3px 6px var(--shade);
+}
+.map-empty {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    transform: translate(-50%, -50%);
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--rim);
+    border-radius: 8px;
+    box-shadow: var(--shadow-floating);
+    justify-content: center;
+    width: max-content;
+    max-width: 95%;
+}
+footer {
+    border-top: 1px solid var(--divider);
+    padding: 16px var(--pad);
+}
+footer p {
+    font: var(--font-caption);
+    margin-top: 3px;
+}
+footer .directions {
+    border-top: 1px solid var(--divider);
+    margin-top: 14px;
+    padding-top: 12px;
+    color: var(--text);
+    font: var(--font-body);
+}
+@container plan (max-width:540px) {
+    button.marker {
+        padding-inline: 5px;
+        gap: 4px;
+    }
+}
+@container plan (max-width:455px) {
+    button.marker {
+        padding-inline: 4px;
+        max-width: 29cqi;
+        white-space: normal;
+        line-height: 1.05;
+        font-size: clamp(11px, 3.6cqi, 12px);
+        gap: 3px;
+    }
+    .marker .symbol {
+        width: 8px;
+        height: 8px;
+    }
+    .marker[data-state='Offline'] .symbol {
+        border-width: 1px;
+    }
+    .marker[data-state='Offline'] .symbol::before {
+        width: 7px;
+        height: 1px;
+    }
+}
+@container (max-width:900px) {
+    .workspace {
+        --pad: 14px;
+    }
+    .filters {
+        gap: 8px;
+    }
+    .filters app-form-field {
+        width: 175px;
+    }
+    .filters app-form-field:nth-child(2) {
+        width: 138px;
+    }
+    .filters .segments button {
+        padding-inline: 8px;
+    }
+    .panes {
+        --sidebar: 250px;
+    }
+    button.entry {
+        padding-inline: 10px;
+    }
+    .map-bar {
+        padding-inline: 12px;
+    }
+    .legend {
+        gap: 10px;
+    }
+}
+@container (max-width:780px) {
+    .panes {
+        display: block;
+    }
+    .panes:not(.list-view) .directory,
+    .panes.list-view .map {
+        display: none;
+    }
+    .directory {
+        border-right: 0;
+    }
+    .mobile-bar {
+        display: flex;
+        border-top: 0;
+        padding-block: 10px;
+    }
+    .filters {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+    }
+    .filters app-form-field,
+    .filters app-form-field:nth-child(2) {
+        width: auto;
+    }
+    .filters .segments {
+        margin-left: 0;
+    }
+    .filters label {
+        justify-self: end;
+        margin: 0;
+    }
+    .map {
+        height: calc(63cqi + 70px);
+        min-height: 0;
+    }
+    .map-bar {
+        padding-top: 10px;
+    }
+}
+@container (max-width: 510px) {
+    .map {
+        height: calc(64cqi + 108px);
+    }
+    .map-bar {
+        justify-content: center;
+    }
+    .legend {
+        justify-content: center;
+        width: 100%;
+    }
+    .filters {
+        gap: 12px 6px;
+    }
+    .filters app-icon {
+        display: none;
+    }
+    .filters .segments button {
+        padding-inline: 3px;
+        font-size: 14px;
+    }
+    .filters label {
+        font-size: 13px;
+        gap: 5px;
+    }
+    footer button[btn] {
+        width: 100%;
+    }
+    .filters app-form-field {
+        --control-padding: 8px;
+        --control-text: 14px;
+    }
+    .legend .availability {
+        font-size: 12px;
+    }
+}
+
+@container (max-width:360px) {
+    .filters {
+        padding-inline: 10px;
+        grid-template-columns: minmax(156px, 1fr) 104px;
+    }
+    .filters label {
+        font-size: 12px;
+        gap: 4px;
+    }
+    .filters .segments button {
+        padding-inline: 0;
+        font-size: 13px;
+    }
+    .filters app-form-field {
+        --control-padding: 6px;
+    }
+}
+@container (width > 780px) {
+    .map-empty {
+        display: none;
+    }
+}

@@ -1,0 +1,258 @@
+<section class="workspace" aria-label="Accessibility preview">
+    <div class="bar row wrap spread">
+        <div class="row wrap tools">
+            <div class="row wrap">
+                <span class="setting">Text size</span>
+                <div
+                    class="segments"
+                    role="group"
+                    aria-label="Preview text size"
+                    [style.--index]="sizes.indexOf(size())"
+                    [style.--count]="sizes.length"
+                >
+                    @for (percent of sizes; track percent) {
+                        <button
+                            [attr.aria-pressed]="size() === percent"
+                            (click)="size.set(percent)"
+                        >
+                            {{ percent }}%
+                        </button>
+                    }
+                </div>
+            </div>
+            <label class="choice">
+                <input
+                    type="checkbox"
+                    role="switch"
+                    [disabled]="system_motion()"
+                    [checked]="system_motion() || reduced()"
+                    (change)="reduced.set(!reduced())"
+                />
+                Reduce motion
+                @if (system_motion()) {
+                    <span class="system">System</span>
+                }
+            </label>
+        </div>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+    </div>
+    <div class="demo">
+        <div class="stage">
+            <form
+                class="sample"
+                aria-labelledby="preferences-title"
+                novalidate
+                [class.reduced]="reduced() || system_motion()"
+                [style.--scale]="size() / 100"
+                (focusout)="focus.set(0)"
+                (input)="saved.set('')"
+                (submit)="$event.preventDefault(); save()"
+            >
+                <header class="row">
+                    <app-icon class="badge-icon">groups</app-icon>
+                    <div>
+                        <h2 id="preferences-title">Meeting preferences</h2>
+                        <p>Design review · Banksia</p>
+                    </div>
+                </header>
+                <div class="inputs">
+                    <div>
+                        <label class="field-label" for="display-name"
+                            >Display name
+                            <span aria-hidden="true">*</span></label
+                        >
+                        <app-form-field>
+                            <input
+                                #name
+                                id="display-name"
+                                [formField]="fields.name"
+                                (focus)="focus.set(1)"
+                                autocomplete="off"
+                            />
+                            <div hint>Shown to other attendees.</div>
+                            <div error>Enter a display name.</div>
+                        </app-form-field>
+                    </div>
+                    <label class="choice">
+                        <input
+                            #captions
+                            type="checkbox"
+                            [formField]="fields.captions"
+                            (focus)="focus.set(2)"
+                        />
+                        Live captions
+                    </label>
+                    <label class="choice">
+                        <input
+                            #route
+                            type="checkbox"
+                            [formField]="fields.route"
+                            (focus)="focus.set(3)"
+                        />
+                        Step-free directions
+                    </label>
+                </div>
+                <footer>
+                    <button
+                        #submit
+                        btn
+                        class="primary"
+                        type="submit"
+                        (focus)="focus.set(4)"
+                    >
+                        <app-icon>check</app-icon>Save preferences
+                    </button>
+                </footer>
+            </form>
+        </div>
+        <div class="guide">
+            <h2 class="row">
+                <app-icon>keyboard</app-icon>Keyboard navigation
+            </h2>
+            <p>
+                Choose a step to focus a control. Use <kbd>Tab</kbd> to move
+                forward or <kbd>Shift</kbd> + <kbd>Tab</kbd> to go back.
+            </p>
+            <ol>
+                @for (
+                    step of [
+                        { label: 'Display name', key: 'Type', control: name },
+                        {
+                            label: 'Live captions',
+                            key: 'Space',
+                            control: captions,
+                        },
+                        {
+                            label: 'Step-free directions',
+                            key: 'Space',
+                            control: route,
+                        },
+                        {
+                            label: 'Save preferences',
+                            key: 'Enter',
+                            control: submit,
+                        },
+                    ];
+                    track step.label;
+                    let i = $index
+                ) {
+                    <li>
+                        <button
+                            class="row step"
+                            [attr.aria-description]="
+                                i === 0
+                                    ? 'Type a display name'
+                                    : 'Press ' + step.key
+                            "
+                            [class.current]="focus() === i + 1"
+                            (click)="step.control.focus()"
+                        >
+                            <span class="number" aria-hidden="true">{{
+                                i + 1
+                            }}</span
+                            ><span
+                                ><span class="visually-hidden">Focus </span
+                                >{{ step.label }}</span
+                            >
+                            @if (i === 0) {
+                                <app-icon>edit</app-icon>
+                            } @else {
+                                <kbd aria-hidden="true">{{ step.key }}</kbd>
+                            }
+                        </button>
+                    </li>
+                }
+            </ol>
+            <section class="feedback" aria-labelledby="status-title">
+                <h3 class="row" id="status-title">
+                    <app-icon>campaign</app-icon>Screen reader status
+                </h3>
+                <p role="status" aria-atomic="true">{{ saved() }}</p>
+                @if (!saved()) {
+                    <p>
+                        Save the form to announce the result without moving
+                        focus.
+                    </p>
+                }
+            </section>
+        </div>
+    </div>
+</section>
+<section class="workspace checks" aria-labelledby="contrast-title">
+    <div class="row spread wrap">
+        <div>
+            <h2 id="contrast-title">Colour contrast</h2>
+            <p>
+                WCAG 2.2 AA thresholds for the current
+                {{ dark() ? 'dark' : 'light' }} theme.
+            </p>
+        </div>
+        <a class="row" href="#colours"
+            >Edit colours<app-icon>arrow_forward</app-icon></a
+        >
+    </div>
+    <ul>
+        @for (ratio of ratios(); track $index) {
+            @let pair = pairs[$index];
+            @let pass = ratio >= pair.minimum;
+            <li class="row">
+                <span
+                    aria-hidden="true"
+                    class="swatch-sample"
+                    [style.--ink]="'var(--' + pair.ink + ')'"
+                    [style.background]="'var(--' + pair.background + ')'"
+                >
+                    @if (pair.minimum === 3) {
+                        <span class="outline"></span>
+                    } @else {
+                        Aa
+                    }
+                </span>
+                <div class="pair">
+                    <strong>{{ pair.label }}</strong>
+                    <p>Minimum {{ pair.minimum }}:1</p>
+                </div>
+                <div class="result" [class.fail]="!pass">
+                    <strong>{{ ratio.toFixed(2) }}:1</strong>
+                    <span class="row"
+                        ><app-icon>{{
+                            pass ? 'check_circle' : 'warning'
+                        }}</app-icon
+                        >{{ pass ? 'Pass' : 'Review' }}</span
+                    >
+                </div>
+            </li>
+        }
+    </ul>
+</section>
+<details class="workspace manual">
+    <summary>Manual checks for every app</summary>
+    <ul>
+        <li>
+            <strong>Keyboard.</strong> Complete the task with the keyboard.
+            Check that focus stays visible. Close a dialog with Escape and check
+            that focus returns to the control that opened it.
+        </li>
+        <li>
+            <strong>Screen reader.</strong> Listen for each control’s name, role
+            and state. Submit an empty required field. Check that you hear how
+            to correct it and that you hear the result after you save.
+        </li>
+        <li>
+            <strong>Text and layout.</strong> Increase text size to 200%. Check
+            for missing labels and hidden actions. At a width of 320 CSS pixels,
+            check that the form fits without horizontal scrolling.
+        </li>
+        <li>
+            <strong>Colour and motion.</strong> Check both themes and high
+            contrast mode. Use words or symbols as well as colour for status.
+            Turn on reduced motion in the system settings and repeat the task.
+        </li>
+        <li>
+            <strong>Touch and gestures.</strong> Give each swipe or drag action
+            a button or menu option. Check that you can use it with one hand.
+        </li>
+    </ul>
+</details>

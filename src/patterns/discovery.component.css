@@ -1,0 +1,124 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.examples {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+.global header {
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid var(--divider);
+}
+.global p {
+    margin-top: 5px;
+}
+.local {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+.local .sheet {
+    margin: 0;
+    min-width: 0;
+}
+.field-label {
+    margin-top: 18px;
+}
+app-icon,
+input::placeholder,
+small {
+    color: var(--muted);
+}
+button.reset {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+}
+.suggestion {
+    display: grid;
+    padding-block: 6px;
+}
+small,
+.hint,
+.selection {
+    font: var(--font-caption);
+}
+.hint,
+.selection {
+    margin-top: 12px;
+}
+button.link {
+    font-weight: 500;
+    color: var(--accent);
+    padding: 0;
+}
+.link:hover {
+    text-decoration: underline;
+}
+.recent .row {
+    margin-bottom: 12px;
+}
+.empty {
+    padding: 26px 8px 12px;
+}
+.empty h3 {
+    font-size: 15px;
+    font-weight: 500;
+    margin-top: 6px;
+}
+.empty p {
+    max-width: 28ch;
+    margin: 5px auto;
+}
+button.entry {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    font-size: var(--control-text);
+    min-height: var(--control-height);
+    border-radius: 6px;
+    gap: 10px;
+    text-align: left;
+    padding-inline: 8px;
+}
+.entry app-icon:last-child {
+    margin-inline-start: auto;
+}
+.entry:hover {
+    background: var(--inset);
+}
+@container (max-width: 850px) {
+    .global header,
+    .sheet {
+        padding: 16px;
+    }
+    .examples {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 16px;
+    }
+}
+@container (max-width: 700px) {
+    .examples {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .local {
+        gap: 16px;
+    }
+}
+@container (min-width: 701px) {
+    .local {
+        align-self: stretch;
+        grid-template-rows: auto 1fr;
+    }
+    .recent {
+        display: flex;
+        flex-direction: column;
+    }
+    .recent .empty {
+        margin-block: auto;
+        padding: 0 4px 28px;
+    }
+}

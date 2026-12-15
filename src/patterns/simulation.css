@@ -1,0 +1,89 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    --pad: clamp(16px, 2.3cqi, 26px);
+}
+.simulation {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    border-radius: 0 0 0 9px;
+    border-inline-end: 1px solid var(--divider);
+    padding: var(--pad);
+}
+.simulation .panel {
+    width: min(100%, 525px);
+    border: 1px solid var(--rim);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: var(--shadow-raised);
+    --space-inset: clamp(14px, 2cqi, 22px);
+    font-size: var(--control-text);
+}
+.scenarios h2 {
+    font: var(--font-section);
+}
+.scenarios {
+    padding: var(--pad);
+}
+.scenarios > p {
+    margin-top: 6px;
+}
+.options {
+    margin: 18px -10px 14px;
+}
+.options button {
+    text-align: start;
+    width: 100%;
+    border-radius: 8px;
+    padding: 14px 10px;
+    gap: 12px;
+    align-items: flex-start;
+}
+.options button:enabled:hover {
+    background: var(--inset);
+}
+.options app-icon:first-child {
+    color: var(--accent);
+    font-size: 22px;
+}
+.options app-icon:last-child {
+    margin-inline-start: auto;
+    color: var(--muted);
+    align-self: center;
+}
+.scenarios .choice {
+    border-top: 1px solid var(--divider);
+    padding-top: 18px;
+}
+.scenarios span {
+    font-weight: 500;
+    font-size: var(--control-text);
+}
+.scenarios small {
+    display: block;
+    color: var(--muted);
+    font: var(--font-body);
+    margin-top: 3px;
+}
+@container (max-width:790px) {
+    .simulation {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .stage {
+        border-radius: 0;
+        border-inline-end: none;
+        border-bottom: 1px solid var(--divider);
+    }
+    .options {
+        margin-block: 10px;
+    }
+}
+@container (max-width:460px) {
+    .stage {
+        padding: 10px;
+    }
+}

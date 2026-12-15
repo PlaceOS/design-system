@@ -1,0 +1,84 @@
+<div class="palette" [class.dialog]="modal()">
+    <div class="input-row">
+        <app-icon>search</app-icon>
+        <input
+            #field
+            role="combobox"
+            aria-autocomplete="list"
+            autocomplete="off"
+            aria-expanded="true"
+            [attr.aria-controls]="list_id()"
+            [attr.aria-activedescendant]="
+                results().length ? list_id() + '-' + active() : null
+            "
+            [attr.aria-label]="modal() ? 'Global search' : 'Search example'"
+            maxlength="80"
+            placeholder="Search pages and rooms"
+            [value]="query()"
+            (input)="query.set(field.value)"
+            (keydown)="handleKey($event)"
+        />
+        @if (query()) {
+            <button
+                btn
+                class="quiet square"
+                aria-label="Clear search"
+                (click)="query.set(''); field.focus()"
+            >
+                <app-icon>close</app-icon>
+            </button>
+        }
+        @if (modal()) {
+            <button
+                class="escape"
+                aria-label="Close search"
+                (click)="dismiss.emit()"
+            >
+                <kbd>Esc</kbd>
+            </button>
+        }
+    </div>
+    <div
+        #list
+        class="results"
+        role="listbox"
+        [id]="list_id()"
+        aria-label="Search results"
+    >
+        @for (result of results(); track result.item; let i = $index) {
+            @if (!i || results()[i - 1].group !== result.group) {
+                <div class="category" role="presentation">
+                    {{ result.group }}
+                </div>
+            }
+            <button
+                type="button"
+                role="option"
+                tabindex="-1"
+                [id]="list_id() + '-' + i"
+                [attr.aria-selected]="active() === i"
+                (mousedown)="$event.preventDefault()"
+                (click)="select(result.item)"
+            >
+                <app-icon>{{ result.item.icon }}</app-icon>
+                <span>{{ result.item.label }}</span>
+                <small>{{ result.item.detail }}</small>
+            </button>
+        } @empty {
+            <div class="empty">
+                <app-icon>search</app-icon>
+                <h3>No matches</h3>
+                <p>Try a shorter name or type <kbd>&gt;</kbd> for commands.</p>
+            </div>
+        }
+    </div>
+    <span class="cdk-visually-hidden" role="status"
+        >{{ results().length }}
+        {{ results().length === 1 ? 'result' : 'results' }}</span
+    >
+    <footer>
+        <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+        <span><kbd>Enter</kbd> Select</span>
+        <span><kbd>&gt;</kbd> Commands</span>
+    </footer>
+</div>

@@ -1,0 +1,164 @@
+<section class="workspace directory">
+    <header class="row wrap">
+        <h2 class="row"><app-icon>meeting_room</app-icon>Room directory</h2>
+        <div
+            class="segments"
+            role="group"
+            aria-label="Directory state"
+            [style.--index]="views.indexOf(view())"
+            [style.--count]="views.length"
+        >
+            @for (state of views; track state) {
+                <button
+                    [attr.aria-pressed]="view() === state"
+                    (click)="preview(state)"
+                >
+                    {{ state }}
+                </button>
+            }
+        </div>
+        <button
+            #refresh_button
+            btn
+            [class.primary]="!refreshing()"
+            [attr.aria-label]="refreshing() ? 'Cancel refresh' : 'Refresh'"
+            (click)="refresh(refresh_button)"
+        >
+            @if (refreshing()) {
+                <app-spinner diameter="18" label="Refreshing rooms" />Cancel
+            } @else {
+                <app-icon>refresh</app-icon>Refresh
+            }
+        </button>
+    </header>
+    <div class="directory-body" [attr.aria-busy]="view() === 'Loading'">
+        @if (view() === 'Ready' || view() === 'Loading') {
+            @for (room of rooms; track room.name) {
+                <div class="room">
+                    @if (view() === 'Ready') {
+                        <strong class="row"
+                            ><app-icon class="badge-icon">meeting_room</app-icon
+                            >{{ room.name }}</strong
+                        >
+                        <span>Level {{ room.floor }}</span>
+                        <span>{{ room.seats }} seats</span>
+                        <span class="state" [attr.data-status]="room.status">{{
+                            room.status
+                        }}</span>
+                    } @else {
+                        <div class="row" aria-hidden="true">
+                            <span class="skeleton tile"></span
+                            ><span class="skeleton name"></span>
+                        </div>
+                        <span class="skeleton"></span
+                        ><span class="skeleton"></span
+                        ><span class="skeleton status-placeholder"></span>
+                    }
+                </div>
+            }
+        } @else if (view() === 'Empty') {
+            <div class="empty">
+                <app-icon>meeting_room</app-icon>
+                <h3>No rooms yet</h3>
+                <p>Load the sample rooms to populate this directory.</p>
+                <button btn (click)="refresh(refresh_button)">
+                    Load sample rooms
+                </button>
+            </div>
+        } @else {
+            <div class="empty failure">
+                <app-icon>cloud_off</app-icon>
+                <h3>Could not load rooms</h3>
+                <p>Check your connection and try again.</p>
+                <button btn (click)="refresh(refresh_button)">Retry</button>
+            </div>
+        }
+    </div>
+    <footer class="row" role="status">
+        @if (view() === 'Loading' && !refreshing()) {
+            <app-spinner diameter="16" label="Loading rooms" />
+        } @else {
+            <app-icon>info</app-icon>
+        }
+        @switch (view()) {
+            @case ('Ready') {
+                Choose a state to inspect it, or refresh to simulate a request.
+            }
+            @case ('Loading') {
+                Loading rooms… Skeletons keep the rows in place until the data
+                arrives.
+            }
+            @case ('Empty') {
+                No rooms yet. Explain why the list is empty and offer a first
+                action.
+            }
+            @case ('Error') {
+                The request failed. Keep the error near the affected content and
+                offer a way to retry.
+            }
+        }
+    </footer>
+</section>
+<div class="patterns">
+    <section class="sheet alerts">
+        <h2>Inline alerts</h2>
+        <p>Keep important information next to the content it affects.</p>
+        @for (example of examples; track example.type) {
+            <div class="inline-alert" [class]="example.type">
+                <app-icon class="alert-icon">{{ example.icon }}</app-icon>
+                <span class="alert-message">
+                    <span class="cdk-visually-hidden"
+                        >{{ example.label }}. </span
+                    >{{ example.message }}
+                </span>
+            </div>
+        }
+        <p class="guidance">
+            Keep inline alerts flat. Use a solid 2 px shadow for toasts so they
+            stand out above the page.
+        </p>
+    </section>
+    <section class="sheet examples">
+        <h2>Toasts</h2>
+        <p>
+            Show up to {{ max_toasts }} toasts at once. Hover or focus to pause
+            the {{ seconds }}-second timer. Errors do not time out.
+        </p>
+        <div class="toast-actions">
+            @for (example of examples; track example.type) {
+                <button
+                    btn
+                    #trigger
+                    [attr.aria-label]="
+                        'Show ' + example.label.toLowerCase() + ' toast'
+                    "
+                    (click)="toast(example.type, example.message, trigger)"
+                >
+                    <app-icon [style.color]="'var(--' + example.type + ')'">{{
+                        example.icon
+                    }}</app-icon
+                    >{{ example.label }}
+                </button>
+            }
+        </div>
+    </section>
+    <section class="sheet progress">
+        <h2>Progress</h2>
+        <p>Show a count when you know how much work remains.</p>
+        <div class="row spread wrap">
+            <strong>{{ synced() }} of {{ total }} rooms synced</strong>
+            <button btn #sync (click)="toggleSync(sync)">
+                @if (syncing()) {
+                    Pause
+                } @else if (synced() === total) {
+                    Sync again
+                } @else if (synced()) {
+                    Resume
+                } @else {
+                    Start sync
+                }
+            </button>
+        </div>
+        <app-progress-bar label="Room sync" [value]="progress()" />
+    </section>
+</div>

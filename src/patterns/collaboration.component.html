@@ -1,0 +1,245 @@
+<section class="workspace" aria-labelledby="example-title">
+    <header class="bar row spread wrap">
+        <h2 id="example-title" class="row">
+            <app-icon>group</app-icon>Shared booking
+        </h2>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+    </header>
+    <div class="simulation">
+        <div class="stage">
+            <form
+                #panel
+                class="panel"
+                aria-labelledby="booking-heading"
+                novalidate
+                (submit)="$event.preventDefault(); save()"
+            >
+                <header class="row spread wrap">
+                    <div class="row">
+                        <app-icon class="badge-icon">meeting_room</app-icon>
+                        <div>
+                            <h3 id="booking-heading">Banksia</h3>
+                            <p>North Tower · Level 3</p>
+                        </div>
+                    </div>
+                    <span class="presence row"
+                        ><app-avatar name="Maya Chen" />Maya is editing</span
+                    >
+                </header>
+                <div class="body">
+                    <div class="updates" role="status" aria-atomic="true">
+                        @if (conflicts().length) {
+                            <div class="inline-alert warning">
+                                <app-icon class="alert-icon">warning</app-icon>
+                                <span class="alert-message">
+                                    @if (conflicts().length === 1) {
+                                        Maya also changed the
+                                        {{
+                                            conflicts()[0].label.toLowerCase()
+                                        }}. Review both versions before saving.
+                                    } @else {
+                                        Maya also changed both fields. Review
+                                        each change before saving.
+                                    }
+                                </span>
+                            </div>
+                        } @else if (notice()) {
+                            <div
+                                class="inline-alert"
+                                [class.success]="confirmed()"
+                            >
+                                <app-icon class="alert-icon">{{
+                                    confirmed() ? 'check' : 'info'
+                                }}</app-icon>
+                                <span class="alert-message">{{
+                                    notice()
+                                }}</span>
+                            </div>
+                        }
+                    </div>
+                    @for (field of fields; track field.key) {
+                        @let key = field.key;
+                        @let previous = original()[key];
+                        <div class="entry" [id]="'row-' + key">
+                            <div class="row spread wrap">
+                                <label
+                                    class="field-label"
+                                    [for]="'booking-' + key"
+                                    >{{ field.label }}
+                                    <span aria-hidden="true">*</span></label
+                                >
+                                @if (draft()[key] !== saved()[key]) {
+                                    <span
+                                        class="marker"
+                                        [class.review]="previous"
+                                        >{{
+                                            previous ? 'Review' : 'Your draft'
+                                        }}</span
+                                    >
+                                }
+                            </div>
+                            <app-form-field>
+                                <input
+                                    #input
+                                    [id]="'booking-' + key"
+                                    [formField]="editor[key]"
+                                    (input)="edit(key, input.value)"
+                                    [attr.aria-describedby]="
+                                        previous ? 'compare-' + key : null
+                                    "
+                                />
+                                <div error>
+                                    Enter a {{ field.label.toLowerCase() }}.
+                                </div>
+                            </app-form-field>
+                            @if (previous) {
+                                <div
+                                    class="comparison"
+                                    role="group"
+                                    [attr.aria-label]="
+                                        'Review ' + field.label.toLowerCase()
+                                    "
+                                >
+                                    <div
+                                        [id]="'compare-' + key"
+                                        aria-live="polite"
+                                    >
+                                        <p>
+                                            Previously
+                                            <span>{{ previous }}</span>
+                                        </p>
+                                        <p>
+                                            Maya saved
+                                            <strong>{{ saved()[key] }}</strong>
+                                        </p>
+                                    </div>
+                                    <div class="row wrap">
+                                        <button
+                                            type="button"
+                                            btn
+                                            (click)="resolve(key, false, input)"
+                                        >
+                                            Keep mine
+                                        </button>
+                                        <button
+                                            type="button"
+                                            btn
+                                            (click)="resolve(key, true, input)"
+                                        >
+                                            Use Maya’s
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                <footer class="row spread wrap">
+                    <p>
+                        {{
+                            conflicts().length
+                                ? 'Review changes to save'
+                                : dirty()
+                                  ? 'Unsaved changes'
+                                  : 'All changes saved'
+                        }}
+                    </p>
+                    <button btn class="primary" [disabled]="!can_save()">
+                        Save booking
+                    </button>
+                </footer>
+            </form>
+        </div>
+        <section class="scenarios" aria-labelledby="sim-title">
+            <h2 id="sim-title">Simulate Maya’s edits</h2>
+            <p>
+                Try a setup change first. Then change the title while your draft
+                is open.
+            </p>
+            <div class="options">
+                @for (field of fields; track field.key) {
+                    <button
+                        class="row"
+                        [disabled]="!!pending()"
+                        (click)="simulate(field, panel)"
+                    >
+                        <app-icon>{{ field.icon }}</app-icon>
+                        <span
+                            >{{ field.action
+                            }}<small>{{ next(field) }}</small></span
+                        >
+                        <app-icon>chevron_right</app-icon>
+                    </button>
+                }
+            </div>
+            <label class="choice row spread">
+                <span
+                    >Delay updates<small
+                        >Wait five seconds so you can type as a change
+                        arrives.</small
+                    ></span
+                >
+                <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="delayed()"
+                    [disabled]="!!pending()"
+                    (change)="delayed.set(!delayed())"
+                />
+            </label>
+            <div aria-live="polite">
+                @if (pending()) {
+                    <div class="row spread wrap waiting">
+                        <p>
+                            Maya is editing the
+                            {{ pending() === 'title' ? 'title' : 'setup' }}…
+                        </p>
+                        <button btn (click)="cancelUpdate()">
+                            Cancel update
+                        </button>
+                    </div>
+                }
+            </div>
+            <div class="snapshot" role="region" aria-label="Saved booking">
+                <div class="row spread wrap">
+                    <h3>Saved booking</h3>
+                    <p>Version {{ revision() }}</p>
+                </div>
+                @for (field of fields; track field.key) {
+                    <div class="row">
+                        <app-icon>{{ field.icon }}</app-icon
+                        ><span>{{ saved()[field.key] }}</span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</section>
+<section class="workspace pattern-guide" aria-labelledby="rules-title">
+    <h2 id="rules-title">Editing together</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>group</app-icon>Live updates</h3>
+            <p>
+                Show who is editing. Apply changes to untouched fields without
+                moving focus or interrupting typing.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>edit</app-icon>Overlapping edits</h3>
+            <p>
+                Keep the draft visible. Show the previous and latest values next
+                to each field that needs review.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>save</app-icon>Saving changes</h3>
+            <p>
+                Check the latest version before saving. If the same field
+                changes again, ask the user to review it again.
+            </p>
+        </div>
+    </div>
+</section>

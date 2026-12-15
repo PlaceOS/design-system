@@ -1,0 +1,327 @@
+@let view = active();
+@let dirty = changed(rooms.settings());
+@let favourite = library.favourite(view.id);
+@let home = library.home().id === view.id;
+<app-room-table #rooms [initial_view]="initial">
+    <header class="bar row wrap spread">
+        <h2 class="row"><app-icon>meeting_room</app-icon>Room directory</h2>
+        <div class="preview row wrap">
+            <span>Preview as</span>
+            <div
+                class="segments"
+                role="group"
+                aria-label="Preview as"
+                [style.--index]="profiles.indexOf(library.profile())"
+            >
+                @for (person of profiles; track person) {
+                    <button
+                        [attr.aria-pressed]="library.profile() === person"
+                        (click)="
+                            library.profile() !== person && switchTo(person)
+                        "
+                    >
+                        {{ person }}
+                    </button>
+                }
+            </div>
+            <button
+                btn
+                class="quiet square"
+                aria-label="Reset sample"
+                title="Reset sample"
+                (click)="reset()"
+            >
+                <app-icon>refresh</app-icon>
+            </button>
+        </div>
+    </header>
+    <div class="view-bar row spread wrap">
+        <div class="current row wrap">
+            <button
+                btn
+                class="picker"
+                [title]="view.name"
+                #picker
+                [cdkMenuTriggerFor]="list"
+                [attr.aria-label]="'Switch view, ' + view.name"
+            >
+                <app-icon>bookmark</app-icon>
+                <span>{{ view.name }}</span
+                ><app-icon>expand_more</app-icon>
+            </button>
+            <button
+                btn
+                class="quiet square favourite"
+                [attr.aria-pressed]="favourite"
+                [attr.aria-label]="'Favourite ' + view.name"
+                [title]="
+                    favourite ? 'Remove from favourites' : 'Add to favourites'
+                "
+                (click)="library.toggleFavourite(view.id)"
+            >
+                <app-icon>{{ favourite ? 'star' : 'star_border' }}</app-icon>
+            </button>
+            @if (dirty) {
+                <span class="tag modified">Modified</span>
+            } @else if (home) {
+                <span class="tag row"><app-icon>home</app-icon>Default</span>
+            } @else {
+                <button btn class="quiet make-default" (click)="makeDefault()">
+                    Make default
+                </button>
+            }
+        </div>
+        <div class="tools row wrap">
+            <button
+                btn
+                #column_trigger
+                (click)="customise(column_editor, column_trigger)"
+            >
+                <app-icon>view_column</app-icon>Columns
+            </button>
+            @if (dirty) {
+                <button btn (click)="switchTo(view)">Revert</button>
+            } @else if (mine()) {
+                <button btn (click)="share()">
+                    <app-icon>{{ view.shared ? 'group' : 'share' }}</app-icon
+                    >{{ view.shared ? 'Shared' : 'Share' }}
+                </button>
+            }
+            @if (mine() && dirty) {
+                <button btn class="primary" (click)="update()">
+                    Save changes
+                </button>
+            } @else {
+                <button
+                    btn
+                    class="primary"
+                    [disabled]="library.full()"
+                    (click)="edit(editor)"
+                >
+                    <app-icon>add</app-icon>Save as
+                </button>
+            }
+            @if (mine()) {
+                <button
+                    btn
+                    class="square"
+                    aria-label="View actions"
+                    title="View actions"
+                    [cdkMenuTriggerFor]="more"
+                >
+                    <app-icon>more_horiz</app-icon>
+                </button>
+            }
+        </div>
+    </div>
+    @if (view.owner && !mine()) {
+        <p class="hint row">
+            <app-icon>group</app-icon>Shared by {{ teammate_name() }}. Save a
+            copy to keep your changes.
+        </p>
+    }
+    @if (library.full()) {
+        <p class="hint">
+            You have {{ library.limit }} saved views. Delete one of your views
+            to save another.
+        </p>
+    }
+</app-room-table>
+
+<ng-template #list>
+    <nav aria-label="Saved views">
+        <div cdkMenu class="view-menu" aria-label="Room views">
+            @for (group of groups(); track group.label) {
+                @if (group.items.length) {
+                    <strong>{{ group.label }}</strong>
+                    @for (item of group.items; track item.id) {
+                        <button
+                            cdkMenuItem
+                            [attr.aria-current]="
+                                view.id === item.id ? 'true' : null
+                            "
+                            (cdkMenuItemTriggered)="
+                                item.id !== view.id && switchTo(item)
+                            "
+                        >
+                            <app-icon>{{
+                                !item.owner
+                                    ? 'list'
+                                    : item.shared
+                                      ? 'group'
+                                      : 'lock'
+                            }}</app-icon>
+                            <span
+                                >{{ item.name
+                                }}<small
+                                    >{{ visibility(item)
+                                    }}{{
+                                        library.home().id === item.id
+                                            ? ' · Default'
+                                            : ''
+                                    }}</small
+                                ></span
+                            >
+                            @if (view.id === item.id) {
+                                <app-icon>check</app-icon>
+                            }
+                        </button>
+                    }
+                }
+            }
+        </div>
+    </nav>
+</ng-template>
+<ng-template #more>
+    <div cdkMenu aria-label="View actions">
+        @if (!library.full()) {
+            <button cdkMenuItem (cdkMenuItemTriggered)="edit(editor)">
+                <app-icon>content_copy</app-icon>Save as new view
+            </button>
+        }
+        <button cdkMenuItem (cdkMenuItemTriggered)="edit(editor, true)">
+            <app-icon>edit</app-icon>Rename view
+        </button>
+        <button cdkMenuItem class="remove" (cdkMenuItemTriggered)="remove()">
+            <app-icon>delete</app-icon>Delete view
+        </button>
+    </div>
+</ng-template>
+
+<ng-template #editor>
+    @if (editor_title(); as title) {
+        <form
+            class="dialog"
+            novalidate
+            (submit)="$event.preventDefault(); save()"
+        >
+            <div class="body">
+                <h2>{{ title }}</h2>
+                @if (!renaming()) {
+                    <p>
+                        Save your filters, sort order, columns and rows per
+                        page. Only you can see this view until you share it.
+                    </p>
+                }
+                <label class="field-label" for="view-name"
+                    >View name <span aria-hidden="true">*</span></label
+                >
+                <app-form-field>
+                    <input
+                        id="view-name"
+                        [formField]="fields.name"
+                        autocomplete="off"
+                    />
+                    <div error>{{ name_error() }}</div>
+                </app-form-field>
+                @if (!renaming()) {
+                    <label class="choice"
+                        ><input
+                            type="checkbox"
+                            [formField]="fields.favourite"
+                        />Add to favourites</label
+                    >
+                    <label class="choice"
+                        ><input type="checkbox" [formField]="fields.home" />Make
+                        this my default view</label
+                    >
+                }
+            </div>
+            <footer class="row wrap">
+                <button btn type="button" (click)="close()">Cancel</button>
+                <button btn class="primary">
+                    {{ renaming() ? 'Rename' : 'Save view' }}
+                </button>
+            </footer>
+        </form>
+    }
+</ng-template>
+<ng-template #column_editor>
+    <div class="dialog">
+        <div class="body">
+            <h2>Customise columns</h2>
+            <p>
+                Choose which columns to show and move them into order. Room
+                always comes first.
+            </p>
+            @for (column of columns(); track column.key; let i = $index) {
+                <div class="column row">
+                    <label class="choice">
+                        <input
+                            type="checkbox"
+                            [checked]="visible().includes(column.key)"
+                            [disabled]="i === 0"
+                            (change)="toggle(column.key)"
+                        />
+                        {{ column.label }}
+                    </label>
+                    @if (i === 0) {
+                        <app-icon>lock</app-icon>
+                    } @else {
+                        <button
+                            btn
+                            class="quiet square"
+                            [attr.aria-label]="'Move ' + column.label + ' up'"
+                            [disabled]="i === 1"
+                            #up
+                            (click)="move(column, -1, up, down)"
+                        >
+                            <app-icon>arrow_upward</app-icon>
+                        </button>
+                        <button
+                            btn
+                            class="quiet square"
+                            [attr.aria-label]="'Move ' + column.label + ' down'"
+                            [disabled]="$last"
+                            #down
+                            (click)="move(column, 1, down, up)"
+                        >
+                            <app-icon>arrow_downward</app-icon>
+                        </button>
+                    }
+                </div>
+            }
+            @if (!visible().includes(sorted())) {
+                <p role="status">
+                    Hiding the sorted column will sort rooms by name.
+                </p>
+            }
+        </div>
+        <footer class="row wrap">
+            <button btn (click)="close()">Cancel</button>
+            <button btn class="primary" (click)="applyColumns()">
+                Apply columns
+            </button>
+        </footer>
+    </div>
+</ng-template>
+<section class="workspace pattern-guide" aria-labelledby="view-patterns">
+    <h2 id="view-patterns">Saved view patterns</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row">
+                <app-icon>bookmark</app-icon>Save table settings
+            </h3>
+            <p>
+                Keep filters, sorting and columns. Show current results and
+                clear the row selection when a view opens.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>star_border</app-icon>Keep preferences personal
+            </h3>
+            <p>
+                List favourites first in the view menu. Open each person’s
+                default when they return.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>group</app-icon>Share a view</h3>
+            <p>
+                Start with a private view. Let teammates save their own copy
+                without changing the shared version.
+            </p>
+        </div>
+    </div>
+</section>

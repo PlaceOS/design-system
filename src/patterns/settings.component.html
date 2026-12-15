@@ -1,0 +1,254 @@
+<section class="workspace" aria-labelledby="settings-title">
+    <header class="row spread wrap">
+        <div class="row">
+            <app-icon class="badge-icon" aria-hidden="true">settings</app-icon>
+            <div>
+                <h2 id="settings-title">Banksia settings</h2>
+                <p>Level 3 · North Tower</p>
+            </div>
+        </div>
+        <button
+            btn
+            class="quiet"
+            aria-label="Reset example"
+            title="Reset example"
+            (click)="restore('example')"
+        >
+            <app-icon>refresh</app-icon><span>Reset example</span>
+        </button>
+    </header>
+    <form (submit)="$event.preventDefault(); save()">
+        <div class="layout-settings">
+            <div class="settings-panel">
+                <app-tabs
+                    #nav
+                    label="Settings sections"
+                    [labels]="tabs"
+                    [(selectedIndex)]="tab"
+                />
+                <div
+                    role="tabpanel"
+                    [id]="nav.panelId(tab())"
+                    [attr.aria-labelledby]="nav.tabId(tab())"
+                >
+                    @if (tab() === 2) {
+                        <p>
+                            These preferences update your preview immediately.
+                            They apply only to you.
+                        </p>
+                        <label class="choice row spread">
+                            <span>Use 24-hour time</span>
+                            <input
+                                type="checkbox"
+                                role="switch"
+                                [checked]="example.time_24()"
+                                (change)="
+                                    example.time_24.set(!example.time_24())
+                                "
+                            />
+                        </label>
+                        <label class="choice row spread">
+                            <span>Show floor and building</span>
+                            <input
+                                type="checkbox"
+                                role="switch"
+                                [checked]="example.location()"
+                                (change)="
+                                    example.location.set(!example.location())
+                                "
+                            />
+                        </label>
+                    } @else {
+                        <p>
+                            {{
+                                tab() === 0
+                                    ? 'Set booking rules for this room.'
+                                    : 'Choose what people can see on the room panel.'
+                            }}
+                        </p>
+                        @for (rule of rules(); track rule.key) {
+                            @let key = rule.key;
+                            @let inherited = example.draft()[key] === 'inherit';
+                            @if (key === 'buffer') {
+                                <button
+                                    class="advanced row"
+                                    type="button"
+                                    [attr.aria-expanded]="advanced()"
+                                    aria-controls="advanced-buffer"
+                                    (click)="advanced.set(!advanced())"
+                                >
+                                    <app-icon>{{
+                                        advanced()
+                                            ? 'expand_more'
+                                            : 'chevron_right'
+                                    }}</app-icon>
+                                    Advanced overrides
+                                    @if (!inherited) {
+                                        <span class="count">1</span>
+                                    }
+                                </button>
+                            }
+                            <div
+                                class="rule"
+                                [id]="'advanced-' + key"
+                                [hidden]="key === 'buffer' && !advanced()"
+                            >
+                                <div>
+                                    <div class="row wrap">
+                                        <span
+                                            class="name"
+                                            [id]="'label-' + key"
+                                            >{{ rule.label }}</span
+                                        >
+                                        <span
+                                            [id]="'source-' + key"
+                                            class="origin"
+                                            [class.custom]="!inherited"
+                                            >{{
+                                                inherited
+                                                    ? 'Inherited'
+                                                    : 'Override'
+                                            }}</span
+                                        >
+                                    </div>
+                                    <p [id]="'hint-' + key">{{ rule.hint }}</p>
+                                </div>
+                                <div class="value">
+                                    <app-form-field>
+                                        <app-select
+                                            [attr.aria-labelledby]="
+                                                'label-' + key
+                                            "
+                                            [attr.aria-describedby]="
+                                                'source-' +
+                                                key +
+                                                ' hint-' +
+                                                key +
+                                                ' default-' +
+                                                key
+                                            "
+                                            [formField]="fields[key]"
+                                            (selectionChange)="notice.set('')"
+                                        >
+                                            <app-select-trigger>{{
+                                                label(value(key))
+                                            }}</app-select-trigger>
+                                            <app-option value="inherit"
+                                                >Use building
+                                                default</app-option
+                                            >
+                                            @for (
+                                                option of rule.options;
+                                                track option
+                                            ) {
+                                                <app-option [value]="option">{{
+                                                    label(option)
+                                                }}</app-option>
+                                            }
+                                        </app-select>
+                                    </app-form-field>
+                                    <p class="row" [id]="'default-' + key">
+                                        <app-icon aria-hidden="true"
+                                            >domain</app-icon
+                                        >North Tower ·
+                                        {{ label(building[key]) }}
+                                    </p>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+            <aside aria-label="Booking preview">
+                <h3 class="row">
+                    <app-icon aria-hidden="true">visibility</app-icon>Booking
+                    preview
+                </h3>
+                @let booking = preview();
+                <section class="booking">
+                    <div class="row room">
+                        <app-icon class="badge-icon" aria-hidden="true"
+                            >meeting_room</app-icon
+                        >
+                        <div>
+                            <strong>Banksia</strong>
+                            @if (example.location()) {
+                                <p>Level 3 · North Tower</p>
+                            }
+                        </div>
+                    </div>
+                    <h4>{{ booking.title }}</h4>
+                    <p class="row time">
+                        <app-icon aria-hidden="true">schedule</app-icon
+                        >{{ booking.start }} – {{ booking.end }}
+                    </p>
+                    @if (booking.organiser) {
+                        <p class="row">
+                            <app-icon aria-hidden="true">person</app-icon>Sam
+                            Davis
+                        </p>
+                    }
+                    <dl>
+                        <div class="row spread">
+                            <dt>Check in by</dt>
+                            <dd>{{ booking.deadline }}</dd>
+                        </div>
+                        <div class="row spread">
+                            <dt>Available again</dt>
+                            <dd>{{ booking.available }}</dd>
+                        </div>
+                    </dl>
+                </section>
+                <div class="defaults">
+                    <p>
+                        {{ overrides() }} room
+                        {{ overrides() === 1 ? 'override' : 'overrides' }}
+                    </p>
+                    <button
+                        class="link"
+                        type="button"
+                        [disabled]="!overrides()"
+                        (click)="restore('defaults')"
+                    >
+                        Use building defaults
+                    </button>
+                </div>
+            </aside>
+        </div>
+        <footer class="row spread wrap" [class.pending]="dirty().length > 0">
+            <div role="status" class="save-state">
+                @if (dirty().length) {
+                    <strong class="row"
+                        ><span class="dot"></span>{{ dirty().length }} unsaved
+                        {{
+                            dirty().length === 1 ? 'change' : 'changes'
+                        }}</strong
+                    >
+                    <p>
+                        @for (rule of dirty(); track rule.key) {
+                            {{ rule.label }}{{ $last ? '' : ', ' }}
+                        }
+                    </p>
+                } @else {
+                    <span class="row"
+                        ><app-icon aria-hidden="true">check</app-icon
+                        >{{ notice() || 'No unsaved changes' }}</span
+                    >
+                }
+            </div>
+            <div class="row actions">
+                <button
+                    btn
+                    type="button"
+                    (click)="discard()"
+                    [disabled]="!dirty().length"
+                >
+                    Discard
+                </button>
+                <button btn class="primary" [disabled]="!dirty().length">
+                    Save changes
+                </button>
+            </div>
+        </footer>
+    </form>
+</section>

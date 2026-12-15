@@ -1,0 +1,240 @@
+<section class="workspace" aria-label="Sample booking">
+    <header class="row spread wrap">
+        <div class="row">
+            <app-icon class="badge-icon">meeting_room</app-icon>
+            <div>
+                <h2>Banksia</h2>
+                <p>North Tower · Level 3</p>
+            </div>
+        </div>
+        <div
+            class="segments"
+            role="group"
+            aria-label="Date selection"
+            [style.--index]="range() ? 1 : 0"
+        >
+            <button [attr.aria-pressed]="!range()" (click)="setMode(false)">
+                Single date
+            </button>
+            <button [attr.aria-pressed]="range()" (click)="setMode(true)">
+                Date range
+            </button>
+        </div>
+    </header>
+    <div class="booking">
+        <section class="calendar" aria-label="Calendar">
+            <div class="row spread month-nav">
+                <h2 aria-live="polite">{{ month() }}</h2>
+                <div class="row actions">
+                    <button
+                        btn
+                        [disabled]="today < earliest()"
+                        (click)="move(today)"
+                    >
+                        Today
+                    </button>
+                    <button
+                        btn
+                        class="square"
+                        aria-label="Previous month"
+                        [disabled]="first_month()"
+                        (click)="changeMonth(-1)"
+                    >
+                        <app-icon>chevron_left</app-icon>
+                    </button>
+                    <button
+                        btn
+                        class="square"
+                        aria-label="Next month"
+                        [disabled]="last_month()"
+                        (click)="changeMonth(1)"
+                    >
+                        <app-icon>chevron_right</app-icon>
+                    </button>
+                </div>
+            </div>
+            <div class="weekdays" aria-hidden="true">
+                @for (name of weekdays; track name) {
+                    <span>{{ name }}</span>
+                }
+            </div>
+            @let chosen = dates();
+            @let marked = highlight();
+            <div
+                class="days"
+                role="group"
+                [attr.aria-label]="month()"
+                (pointerleave)="hover.set(undefined)"
+            >
+                @for (cell of days(); track cell.day) {
+                    <button
+                        #day_button
+                        class="day"
+                        [tabIndex]="cell.day === cursor() ? 0 : -1"
+                        [attr.aria-label]="cell.label"
+                        [attr.aria-current]="cell.day === today ? 'date' : null"
+                        [attr.aria-pressed]="
+                            cell.day === chosen.start ||
+                            (cell.day > chosen.start && cell.day <= chosen.end)
+                        "
+                        [disabled]="cell.disabled"
+                        [class.outside]="cell.outside"
+                        [class.endpoint]="
+                            cell.day === chosen.start || cell.day === chosen.end
+                        "
+                        [class.before]="
+                            cell.day > marked.start && cell.day <= marked.end
+                        "
+                        [class.after]="
+                            cell.day >= marked.start && cell.day < marked.end
+                        "
+                        (pointerenter)="
+                            hover.set(cell.disabled ? undefined : cell.day)
+                        "
+                        (keydown)="onKey($event, cell.day)"
+                        (click)="pick(cell.day)"
+                    >
+                        <span>{{ cell.number }}</span>
+                    </button>
+                }
+            </div>
+            <p class="instruction" aria-live="polite">
+                @if (editing()) {
+                    Choose the {{ editing() }} date.
+                } @else if (!range()) {
+                    Choose a date.
+                } @else if (chosen.end === undefined) {
+                    Choose the end date.
+                } @else {
+                    Choose two dates to set a new range.
+                }
+            </p>
+        </section>
+        <section class="details" aria-label="Booking details">
+            <h2>Booking details</h2>
+            <p class="row zone"><app-icon>language</app-icon>{{ zone }}</p>
+            <div class="fields">
+                <div [class.wide]="!range()">
+                    <span class="field-label" id="start-label">{{
+                        range() ? 'Start date' : 'Date'
+                    }}</span>
+                    <button
+                        class="date-field"
+                        aria-labelledby="start-label start-value"
+                        [attr.aria-pressed]="editing() === 'start'"
+                        (click)="edit('start')"
+                    >
+                        <app-icon>today</app-icon>
+                        <span id="start-value">{{
+                            short_date.format(chosen.start)
+                        }}</span>
+                    </button>
+                </div>
+                @if (range()) {
+                    <div>
+                        <span class="field-label" id="end-label">End date</span>
+                        <button
+                            class="date-field"
+                            aria-labelledby="end-label end-value"
+                            [attr.aria-pressed]="
+                                editing() === 'end' ||
+                                (!editing() && chosen.end === undefined)
+                            "
+                            (click)="edit('end')"
+                        >
+                            <app-icon>today</app-icon>
+                            <span id="end-value">{{
+                                chosen.end === undefined
+                                    ? 'Choose date'
+                                    : short_date.format(chosen.end)
+                            }}</span>
+                        </button>
+                    </div>
+                }
+                <div>
+                    <label class="field-label" for="start-time"
+                        >Start time <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        <input
+                            type="time"
+                            id="start-time"
+                            [formField]="fields.start"
+                            (input)="applied.set('')"
+                        />
+                        <div error>Enter a valid local time.</div>
+                    </app-form-field>
+                </div>
+                <div>
+                    <label class="field-label" for="end-time"
+                        >End time <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        <input
+                            type="time"
+                            id="end-time"
+                            [formField]="fields.end"
+                            (input)="applied.set('')"
+                        />
+                        <div error>
+                            {{
+                                invalid_order()
+                                    ? summary().message
+                                    : 'Enter a valid local time.'
+                            }}
+                        </div>
+                    </app-form-field>
+                </div>
+            </div>
+            <div class="duration" role="status">
+                @if (summary().duration || field_error()) {
+                    <div class="row spread">
+                        <span class="row"
+                            ><app-icon>schedule</app-icon>Duration</span
+                        >
+                        <strong>{{ summary().duration ?? '—' }}</strong>
+                    </div>
+                } @else {
+                    <span [class.invalid]="chosen.end !== undefined">{{
+                        summary().message
+                    }}</span>
+                }
+            </div>
+            <div class="row buttons">
+                <button btn (click)="reset()">Reset</button>
+                <button
+                    btn
+                    class="primary"
+                    [disabled]="!summary().interval"
+                    (click)="applied.set(summary().interval)"
+                >
+                    Apply dates
+                </button>
+            </div>
+        </section>
+    </div>
+    @if (applied()) {
+        <div class="inline-alert success" role="status">
+            <app-icon class="alert-icon">check</app-icon>
+            <span class="alert-message"
+                >Sample booking updated. {{ applied() }}</span
+            >
+        </div>
+    }
+</section>
+<section class="sheet guidance">
+    <div>
+        <h2>Calendar navigation</h2>
+        <p>
+            Use the arrow keys to move by day or week. Page Up and Page Down
+            change the month. Press Enter to select a date.
+        </p>
+    </div>
+    <div>
+        <h2>Date ranges</h2>
+        <p>
+            Select the first and last day. To change one date, select its field
+            and choose a new day on the calendar.
+        </p>
+    </div>
+</section>

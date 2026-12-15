@@ -1,0 +1,283 @@
+<section class="workspace" aria-labelledby="exports-title">
+    <header class="bar row wrap spread">
+        <h2 class="row" id="exports-title">
+            <app-icon>cloud_download</app-icon>Room exports
+        </h2>
+        <button btn class="quiet" (click)="reset()">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+    </header>
+    <div class="simulation">
+        <div class="stage">
+            <section class="panel" #panel aria-labelledby="queue-title">
+                <header class="row spread wrap">
+                    <h2 id="queue-title" tabindex="-1" #heading>
+                        Export queue
+                    </h2>
+                    <span
+                        >{{ queue.jobs().length }} of
+                        {{ scopes.length }} jobs</span
+                    >
+                </header>
+                <div class="visually-hidden" role="status" aria-atomic="true">
+                    {{ queue.summary() || 'Queue empty' }}
+                </div>
+                @for (job of queue.jobs(); track job.scope) {
+                    @let state = job.state;
+                    @let total = job.rooms.length;
+                    @let running = state === 'Running' || state === 'Preparing';
+                    @let progress = (job.done / total) * 100;
+                    <article
+                        #row
+                        tabindex="-1"
+                        data-job
+                        [attr.aria-label]="job.scope + ' export'"
+                    >
+                        <div class="row spread wrap">
+                            <h3 class="row">
+                                <app-icon class="badge-icon"
+                                    >description</app-icon
+                                >{{ job.scope }}
+                            </h3>
+                            <span class="state" [attr.data-state]="state">{{
+                                state
+                            }}</span>
+                        </div>
+                        @if (
+                            running || state === 'Paused' || state === 'Failed'
+                        ) {
+                            <div class="meter">
+                                <div class="row wrap spread">
+                                    @if (state === 'Preparing') {
+                                        <span>Finding rooms…</span>
+                                    } @else {
+                                        <span
+                                            >{{ job.done }} of
+                                            {{ total }} rooms</span
+                                        ><strong
+                                            >{{ percent(progress) }}%</strong
+                                        >
+                                    }
+                                </div>
+                                <app-progress-bar
+                                    [label]="job.scope + ' export'"
+                                    [mode]="
+                                        state === 'Preparing'
+                                            ? 'indeterminate'
+                                            : 'determinate'
+                                    "
+                                    [value]="percent(progress)"
+                                />
+                            </div>
+                        }
+                        @if (state === 'Failed') {
+                            <div class="inline-alert error">
+                                <app-icon class="alert-icon">error</app-icon>
+                                <span class="alert-message"
+                                    >The connection dropped. Retry to export the
+                                    remaining
+                                    {{ total - job.done }} rooms.</span
+                                >
+                            </div>
+                        }
+                        <div class="actions row wrap">
+                            @switch (state) {
+                                @case ('Ready') {
+                                    <p>CSV · {{ total }} rooms</p>
+                                }
+                                @case ('Queued') {
+                                    <p>
+                                        {{
+                                            job.done
+                                                ? job.done +
+                                                  ' of ' +
+                                                  total +
+                                                  ' rooms saved'
+                                                : total + ' rooms'
+                                        }}
+                                        · Waiting to start
+                                    </p>
+                                }
+                                @case ('Cancelled') {
+                                    <p>Partial file discarded</p>
+                                }
+                            }
+                            @if (
+                                running ||
+                                state === 'Queued' ||
+                                state === 'Paused'
+                            ) {
+                                <button
+                                    btn
+                                    class="quiet"
+                                    [attr.aria-label]="
+                                        'Cancel ' + job.scope + ' export'
+                                    "
+                                    (click)="
+                                        queue.stop(job, 'Cancelled');
+                                        row.focus()
+                                    "
+                                >
+                                    Cancel
+                                </button>
+                            } @else {
+                                <button
+                                    btn
+                                    class="quiet"
+                                    [attr.aria-label]="
+                                        'Remove ' + job.scope + ' export'
+                                    "
+                                    (click)="queue.remove(job); heading.focus()"
+                                >
+                                    Remove
+                                </button>
+                            }
+                            @if (state === 'Running') {
+                                <button
+                                    btn
+                                    [attr.aria-label]="
+                                        'Pause ' + job.scope + ' export'
+                                    "
+                                    (click)="
+                                        queue.stop(job, 'Paused'); row.focus()
+                                    "
+                                >
+                                    Pause
+                                </button>
+                            } @else if (state === 'Ready') {
+                                <button
+                                    btn
+                                    [attr.aria-label]="
+                                        'Download ' + job.scope + ' CSV'
+                                    "
+                                    (click)="download(job)"
+                                >
+                                    <app-icon>download</app-icon>Download
+                                </button>
+                            } @else if (
+                                state === 'Failed' ||
+                                state === 'Paused' ||
+                                state === 'Cancelled'
+                            ) {
+                                @let action =
+                                    state === 'Failed'
+                                        ? 'Retry'
+                                        : state === 'Paused'
+                                          ? 'Resume'
+                                          : 'Restart';
+                                <button
+                                    btn
+                                    [attr.aria-label]="
+                                        action + ' ' + job.scope + ' export'
+                                    "
+                                    (click)="queue.resume(job); row.focus()"
+                                >
+                                    {{ action }}
+                                </button>
+                            }
+                        </div>
+                    </article>
+                } @empty {
+                    <div class="empty">
+                        <app-icon class="badge-icon">cloud_download</app-icon>
+                        <h3>No exports yet</h3>
+                        <p>
+                            Start an export to track its progress and download
+                            the finished CSV here.
+                        </p>
+                    </div>
+                }
+            </section>
+        </div>
+        <section class="scenarios" aria-labelledby="new-export">
+            <h2 id="new-export">New export</h2>
+            <p>
+                Export room names, locations, capacity and status to a CSV file.
+            </p>
+            <div class="building">
+                <div class="row spread">
+                    <span class="field-label" id="export-building"
+                        >Building</span
+                    >
+                    <small>{{ total() }} rooms</small>
+                </div>
+                <app-form-field>
+                    <app-select
+                        aria-labelledby="export-building"
+                        [(value)]="scope"
+                    >
+                        @for (building of scopes; track building) {
+                            <app-option [value]="building">{{
+                                building
+                            }}</app-option>
+                        }
+                    </app-select>
+                </app-form-field>
+            </div>
+            <label class="choice row spread">
+                <span
+                    >Fail next export<small
+                        >Simulate a lost connection halfway through the next new
+                        export.</small
+                    ></span
+                >
+                <input
+                    type="checkbox"
+                    role="switch"
+                    [checked]="fail()"
+                    (change)="fail.set(!fail())"
+                />
+            </label>
+            <button btn class="primary" [disabled]="exists()" (click)="start()">
+                <app-icon>add</app-icon
+                >{{ queue.active() ? 'Queue export' : 'Start export' }}
+            </button>
+            @if (exists()) {
+                <p class="hint">
+                    {{
+                        queue.jobs().length === scopes.length
+                            ? 'Remove a finished job to make space.'
+                            : 'This export is already listed. Choose another building.'
+                    }}
+                </p>
+            }
+            <div class="background">
+                <a href="#tables" class="row"
+                    >View room table <app-icon>chevron_right</app-icon></a
+                >
+                <p>
+                    Exports continue while you browse. Select Jobs in the header
+                    to return.
+                </p>
+            </div>
+        </section>
+    </div>
+</section>
+<section class="workspace pattern-guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Background job patterns</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>pending</app-icon>Show progress</h3>
+            <p>
+                Name the current step. Show a count and percentage once the
+                total is known.
+            </p>
+        </div>
+        <div>
+            <h3 class="row"><app-icon>history</app-icon>Make recovery clear</h3>
+            <p>
+                Pause to keep progress. Cancel to discard it. After a failure,
+                explain what a retry will repeat.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>notifications_active</app-icon>Keep results available
+            </h3>
+            <p>
+                Notify people when work finishes without moving focus. Keep the
+                result accessible after the notice closes.
+            </p>
+        </div>
+    </div>
+</section>

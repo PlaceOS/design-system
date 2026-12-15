@@ -1,0 +1,253 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
+.workspace {
+    --pad: 22px;
+    --label: 156px;
+}
+header {
+    padding: 16px var(--pad);
+    border-bottom: 1px solid var(--divider);
+}
+header p,
+.legend,
+.scale,
+.room-label span,
+.dates,
+footer p {
+    color: var(--muted);
+    font: var(--font-caption);
+}
+.timeline {
+    overflow-x: auto;
+    scroll-padding-inline-start: var(--label);
+    font-variant-numeric: tabular-nums;
+}
+.line {
+    display: grid;
+    grid-template-columns: var(--label) 1fr;
+    min-width: calc(var(--label) + 16 * max(36px, var(--control-height)));
+    border-bottom: 1px solid var(--divider);
+}
+.room-label {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    padding-inline: var(--pad);
+    background: var(--surface);
+    box-shadow: 1px 0 var(--divider);
+}
+.room-label strong,
+footer strong {
+    font-weight: 550;
+}
+button.room-label:hover {
+    background: var(--inset);
+}
+.chosen .room-label {
+    background: var(--tint);
+    color: var(--accent);
+    box-shadow:
+        inset 3px 0 var(--primary),
+        1px 0 var(--divider);
+}
+.scale,
+.scale .room-label {
+    background: var(--canvas);
+    font-weight: 500;
+}
+.hours {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+}
+.hours span {
+    padding: 9px 0 9px 7px;
+}
+.track {
+    display: grid;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    grid-template-rows: calc(var(--control-height) + 24px);
+}
+.slot,
+.block {
+    grid-row: 1;
+    min-width: 0;
+}
+button.slot {
+    border-inline-start: 1px solid var(--divider);
+}
+button.slot:nth-child(even) {
+    border-inline-start-style: dashed;
+}
+button.slot:enabled:hover {
+    background: var(--tint);
+}
+.timeline button:focus-visible {
+    outline-offset: -3px;
+}
+button.slot:focus-visible {
+    z-index: 2;
+}
+.block,
+.key::before {
+    background: var(--inset);
+    border: 1px solid var(--outline);
+}
+.block {
+    z-index: 1;
+    align-self: center;
+    margin-inline: 2px;
+    padding-inline: 3px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: var(--control-height);
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+.proposed,
+.key.picked::before {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-content);
+}
+.block app-icon {
+    vertical-align: middle;
+}
+.block.mine,
+.key.mine::before {
+    background: var(--success-surface);
+    color: var(--success);
+    border-color: var(--success);
+}
+.block.clash {
+    background: var(--warning-surface);
+    color: var(--warning);
+    border: 1px dashed;
+}
+.legend {
+    padding: 14px var(--pad);
+    gap: 8px 18px;
+}
+.key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.key::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+.key:first-child::before {
+    background: var(--surface);
+}
+.interval {
+    margin-inline-start: auto;
+}
+.booking {
+    margin-top: 20px;
+}
+.choices,
+.tips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.choices {
+    margin-top: 14px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.choices.series {
+    grid-template-columns: 1.1fr 1fr 1fr 1.1fr 0.9fr;
+}
+.dates {
+    padding: 0;
+    margin: 16px 0 0;
+    gap: 8px;
+}
+.dates li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 5px;
+    padding: 4px 8px;
+    color: var(--success);
+    background: var(--success-surface);
+    font-weight: 500;
+}
+.dates app-icon {
+    font-size: 17px;
+}
+.dates .unavailable {
+    color: var(--warning);
+    background: var(--warning-surface);
+}
+.inline-alert {
+    margin-top: 16px;
+}
+footer {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--divider);
+}
+@container (max-width: 850px) {
+    .workspace {
+        --pad: 14px;
+        --label: 124px;
+    }
+    .choices,
+    .choices.series {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@container (max-width: 540px) {
+    .tips {
+        grid-template-columns: 1fr;
+    }
+    .day-actions,
+    footer button[btn] {
+        width: 100%;
+    }
+    .day-actions button:first-child {
+        margin-inline-end: auto;
+    }
+    .legend {
+        gap: 8px 12px;
+    }
+    .interval {
+        display: none;
+    }
+    .choices {
+        gap: 12px;
+    }
+}
+@container (max-width: 350px) {
+    .choices,
+    .choices.series {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Give a conflicting selection its own lane so the booking stays legible. */
+.track:has(.clash) .block {
+    line-height: calc(var(--control-height) / 2 + 4px);
+    align-self: end;
+    margin-block-end: 4px;
+}
+.track .block.clash {
+    align-self: start;
+    margin-block: 4px 0;
+}
+.track .clash app-icon {
+    font-size: 17px;
+}

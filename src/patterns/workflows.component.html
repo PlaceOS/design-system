@@ -1,0 +1,457 @@
+@let draft = meeting();
+@let options = extras();
+@let saved = submitted();
+@let summary = saved ?? review();
+<form
+    class="workspace"
+    novalidate
+    (submit)="$event.preventDefault(); advance()"
+>
+    <header class="row spread">
+        <div class="row">
+            <app-icon class="badge-icon">{{
+                saved ? 'check' : 'today'
+            }}</app-icon>
+            <h2 #heading tabindex="-1">
+                {{ saved ? 'Request submitted' : 'Meeting request' }}
+                @if (!saved) {
+                    <span class="cdk-visually-hidden"
+                        >Step {{ step() + 1 }} of 3, {{ steps[step()] }}</span
+                    >
+                }
+            </h2>
+        </div>
+        @if (!saved) {
+            <button btn type="button" class="quiet" (click)="reset()">
+                <app-icon>refresh</app-icon>Reset
+            </button>
+        }
+    </header>
+    @if (!saved) {
+        <ol class="steps" aria-label="Request progress">
+            @for (name of steps; track name; let index = $index) {
+                <li
+                    [class.done]="index < step()"
+                    [attr.aria-current]="index === step() ? 'step' : null"
+                >
+                    @if (index < step()) {
+                        <button
+                            type="button"
+                            class="row"
+                            [attr.aria-label]="'Go back to ' + name"
+                            (click)="goTo(index)"
+                        >
+                            <span class="number"
+                                ><app-icon>check</app-icon></span
+                            >{{ name }}
+                        </button>
+                    } @else {
+                        <span class="row"
+                            ><span class="number">{{ index + 1 }}</span
+                            >{{ name }}</span
+                        >
+                    }
+                </li>
+            }
+        </ol>
+    } @else {
+        <div class="inline-alert success" role="status">
+            <app-icon class="alert-icon">check</app-icon>
+            <span class="alert-message"
+                >Sample request complete. No room was booked or email
+                sent.</span
+            >
+        </div>
+    }
+    @if (errors().length) {
+        <div class="inline-alert error" role="alert">
+            <app-icon class="alert-icon">error</app-icon>
+            <div class="alert-message row wrap">
+                <span>{{
+                    errors().length === 1
+                        ? 'Check this field'
+                        : 'Check these fields'
+                }}</span>
+                @for (issue of errors(); track issue.name) {
+                    <button
+                        type="button"
+                        class="error-link"
+                        (click)="issue.field().focusBoundControl()"
+                    >
+                        {{ issue.name }}
+                    </button>
+                }
+            </div>
+        </div>
+    }
+    @if (step() < 2) {
+        <div class="body">
+            <div class="questions">
+                @if (step() === 0) {
+                    <fieldset>
+                        <legend>Meeting details</legend>
+                        <div class="pairs">
+                            <div>
+                                <label class="field-label" for="meeting-title"
+                                    >Meeting title
+                                    <span aria-hidden="true">*</span></label
+                                >
+                                <app-form-field>
+                                    <input
+                                        id="meeting-title"
+                                        [formField]="details.meeting_title"
+                                    />
+                                    <div error>
+                                        Enter a meeting title of up to 80
+                                        characters.
+                                    </div>
+                                </app-form-field>
+                            </div>
+                            <div>
+                                <label class="field-label" for="organiser-email"
+                                    >Organiser email
+                                    <span aria-hidden="true">*</span></label
+                                >
+                                <app-form-field>
+                                    <input
+                                        type="email"
+                                        id="organiser-email"
+                                        [formField]="details.organiser_email"
+                                    />
+                                    <div error>
+                                        Enter a valid email address.
+                                    </div>
+                                </app-form-field>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <fieldset>
+                        <legend>Room and time</legend>
+                        <div class="pairs">
+                            <div>
+                                <span id="meeting-room" class="field-label"
+                                    >Room</span
+                                >
+                                <app-form-field>
+                                    <app-select
+                                        aria-labelledby="meeting-room"
+                                        [formField]="details.room"
+                                    >
+                                        @for (item of rooms; track item.name) {
+                                            <app-option [value]="item.name"
+                                                >{{ item.name }} ·
+                                                {{ item.seats }}
+                                                seats</app-option
+                                            >
+                                        }
+                                    </app-select>
+                                </app-form-field>
+                            </div>
+                            <div>
+                                <label class="field-label" for="attendees"
+                                    >Attendees
+                                    <span aria-hidden="true">*</span></label
+                                >
+                                <app-form-field>
+                                    <input
+                                        type="number"
+                                        id="attendees"
+                                        [formField]="details.attendees"
+                                    />
+                                    <div error>
+                                        Enter a whole number from 1 to
+                                        {{ room().seats }} for
+                                        {{ room().name }}.
+                                    </div>
+                                </app-form-field>
+                            </div>
+                            <div>
+                                <label class="field-label" for="meeting-date"
+                                    >Date
+                                    <span aria-hidden="true">*</span></label
+                                >
+                                <app-form-field>
+                                    <input
+                                        type="date"
+                                        id="meeting-date"
+                                        [min]="earliest"
+                                        [max]="latest"
+                                        [formField]="details.date"
+                                    />
+                                    <div error>
+                                        Choose a date from tomorrow to one year
+                                        from today.
+                                    </div>
+                                </app-form-field>
+                            </div>
+                            <div>
+                                <span id="meeting-time" class="field-label"
+                                    >Local time</span
+                                >
+                                <app-form-field>
+                                    <app-select
+                                        aria-labelledby="meeting-time"
+                                        [formField]="details.time"
+                                    >
+                                        @for (time of times; track time) {
+                                            <app-option [value]="time">{{
+                                                time
+                                            }}</app-option>
+                                        }
+                                    </app-select>
+                                </app-form-field>
+                            </div>
+                        </div>
+                    </fieldset>
+                } @else {
+                    <fieldset>
+                        <legend>Optional services</legend>
+                        <div class="service">
+                            <label class="choice"
+                                ><input
+                                    type="checkbox"
+                                    [formField]="services.catering"
+                                />Catering</label
+                            >
+                            @if (options.catering) {
+                                <div class="pairs extra">
+                                    <div>
+                                        <span
+                                            id="catering-menu"
+                                            class="field-label"
+                                            >Menu</span
+                                        >
+                                        <app-form-field>
+                                            <app-select
+                                                aria-labelledby="catering-menu"
+                                                [formField]="services.menu"
+                                            >
+                                                @for (
+                                                    menu of menus;
+                                                    track menu
+                                                ) {
+                                                    <app-option
+                                                        [value]="menu"
+                                                        >{{ menu }}</app-option
+                                                    >
+                                                }
+                                            </app-select>
+                                        </app-form-field>
+                                    </div>
+                                    <div>
+                                        <label
+                                            for="servings"
+                                            class="field-label"
+                                            >Servings
+                                            <span aria-hidden="true"
+                                                >*</span
+                                            ></label
+                                        >
+                                        <app-form-field>
+                                            <input
+                                                type="number"
+                                                id="servings"
+                                                [formField]="services.servings"
+                                            />
+                                            <div error>
+                                                Enter a whole number from 1 to
+                                                {{ draft.attendees }}.
+                                            </div>
+                                        </app-form-field>
+                                    </div>
+                                    <div class="notes">
+                                        <label
+                                            for="dietary-notes"
+                                            class="field-label"
+                                            >Dietary requirements</label
+                                        >
+                                        <app-form-field>
+                                            <input
+                                                id="dietary-notes"
+                                                placeholder="For example, 2 vegetarian meals"
+                                                [formField]="
+                                                    services.dietary_notes
+                                                "
+                                            />
+                                            <div error>
+                                                Use up to 120 characters.
+                                            </div>
+                                        </app-form-field>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="service">
+                            <label class="choice"
+                                ><input
+                                    type="checkbox"
+                                    [formField]="services.video_call"
+                                />Video call</label
+                            >
+                            @if (options.video_call) {
+                                <div class="extra">
+                                    <span
+                                        id="video-platform"
+                                        class="field-label"
+                                        >Platform</span
+                                    >
+                                    <app-form-field>
+                                        <app-select
+                                            aria-labelledby="video-platform"
+                                            [formField]="services.platform"
+                                        >
+                                            @for (
+                                                platform of platforms;
+                                                track platform
+                                            ) {
+                                                <app-option
+                                                    [value]="platform"
+                                                    >{{ platform }}</app-option
+                                                >
+                                            }
+                                        </app-select>
+                                    </app-form-field>
+                                </div>
+                            }
+                        </div>
+                        <div class="service">
+                            <label class="choice"
+                                ><input
+                                    type="checkbox"
+                                    [formField]="services.whiteboard"
+                                />Whiteboard</label
+                            >
+                        </div>
+                    </fieldset>
+                }
+            </div>
+            <aside aria-label="Request summary">
+                <h3>Request summary</h3>
+                <strong>{{ summary.title || 'Untitled meeting' }}</strong>
+                <div class="row">
+                    <app-icon>meeting_room</app-icon
+                    ><span
+                        >{{ room().name }} · Level {{ room().floor }}<br />North
+                        Tower</span
+                    >
+                </div>
+                <div class="row">
+                    <app-icon>schedule</app-icon
+                    ><span>{{ date_label() }}<br />{{ draft.time }}</span>
+                </div>
+                <div class="row">
+                    <app-icon>groups</app-icon>{{ draft.attendees || 0 }} of
+                    {{ room().seats }} seats
+                </div>
+                <div class="row">
+                    <app-icon>inventory_2</app-icon>
+                    <div>
+                        @for (item of summary.services; track $index) {
+                            <div>{{ item }}</div>
+                        } @empty {
+                            No extra services
+                        }
+                    </div>
+                </div>
+            </aside>
+        </div>
+    } @else {
+        <div class="review">
+            <section aria-labelledby="review-details">
+                <div class="row spread">
+                    <h3 id="review-details">Meeting details</h3>
+                    @if (!saved) {
+                        <button
+                            btn
+                            class="quiet"
+                            type="button"
+                            aria-label="Edit meeting details"
+                            (click)="goTo(0)"
+                        >
+                            <app-icon>edit</app-icon>Edit
+                        </button>
+                    }
+                </div>
+                <dl>
+                    <dt>Meeting title</dt>
+                    <dd>{{ summary.title }}</dd>
+                    <dt>Organiser email</dt>
+                    <dd>{{ summary.email }}</dd>
+                    <dt>Room</dt>
+                    <dd>{{ summary.location }}</dd>
+                    <dt>Attendees</dt>
+                    <dd>{{ summary.attendees }}</dd>
+                    <dt>Date and time</dt>
+                    <dd>{{ summary.when }}</dd>
+                </dl>
+            </section>
+            <section aria-labelledby="review-services">
+                <div class="row spread">
+                    <h3 id="review-services">Services</h3>
+                    @if (!saved) {
+                        <button
+                            btn
+                            class="quiet"
+                            type="button"
+                            aria-label="Edit services"
+                            (click)="goTo(1)"
+                        >
+                            <app-icon>edit</app-icon>Edit
+                        </button>
+                    }
+                </div>
+                @for (item of summary.services; track $index) {
+                    <div class="row selection">
+                        <app-icon>check</app-icon><span>{{ item }}</span>
+                    </div>
+                } @empty {
+                    <p>No extra services</p>
+                }
+            </section>
+        </div>
+    }
+    <footer class="row spread wrap">
+        @if (saved) {
+            <button btn type="button" class="primary" (click)="reset()">
+                New request
+            </button>
+        } @else {
+            <span>Step {{ step() + 1 }} of {{ steps.length }}</span>
+            <div class="row">
+                @if (step() > 0) {
+                    <button btn type="button" (click)="goTo(step() - 1)">
+                        Back
+                    </button>
+                }
+                <button btn class="primary" type="submit">
+                    @if (step() === 2) {
+                        Submit request
+                    } @else {
+                        {{
+                            step() === 0 && !editing()
+                                ? 'Continue'
+                                : 'Review request'
+                        }}
+                        <app-icon>chevron_right</app-icon>
+                    }
+                </button>
+            </div>
+        }
+    </footer>
+</form>
+<section class="sheet tips">
+    <div>
+        <h2>Conditional fields</h2>
+        <p>
+            Select Catering to show its fields. Clear it to keep the answers in
+            the draft and omit them from the request.
+        </p>
+    </div>
+    <div>
+        <h2>Review and edit</h2>
+        <p>
+            Change the attendee count from Review. If there are too many
+            servings, the form takes you back to that field.
+        </p>
+    </div>
+</section>

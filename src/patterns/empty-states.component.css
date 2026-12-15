@@ -1,0 +1,225 @@
+.panel header,
+footer {
+    padding: 16px var(--space-inset);
+}
+.panel header {
+    border-bottom: 1px solid var(--divider);
+}
+.panel header p {
+    margin-top: 3px;
+}
+.panel h2,
+.empty h3 {
+    font: var(--font-section);
+    letter-spacing: -0.45px;
+}
+.panel h2,
+input {
+    scroll-margin-block: calc(var(--header) + 72px) 72px;
+}
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 26px var(--space-inset) 32px;
+}
+.first {
+    padding-block: 40px;
+}
+.empty p {
+    max-width: 34ch;
+    margin: 7px 0 20px;
+    overflow-wrap: anywhere;
+}
+.symbol {
+    width: 50px;
+    height: 50px;
+    font-size: 28px;
+    color: var(--info);
+    background: var(--info-surface);
+    border-radius: 50%;
+    margin-bottom: 16px;
+}
+.symbol.done {
+    background: var(--success-surface);
+    color: var(--success);
+}
+.illustration {
+    position: relative;
+    width: 142px;
+    height: 102px;
+    margin-bottom: 14px;
+}
+.illustration::before,
+.pass {
+    position: absolute;
+    width: 108px;
+    height: 72px;
+    border-radius: 10px;
+    border: 1.5px solid var(--outline);
+    box-shadow: var(--shadow-raised);
+}
+.illustration::before {
+    content: '';
+    top: 7px;
+    left: 8px;
+    background: var(--inset);
+    transform: rotate(-11deg);
+}
+.pass {
+    top: 14px;
+    left: 22px;
+    background: var(--surface);
+    transform: rotate(7deg);
+    display: flex;
+    gap: 8px;
+    padding: 18px 10px 12px;
+    align-items: center;
+}
+.pass::before {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 4px;
+    background: var(--rim);
+    border-radius: 2px;
+    left: 42px;
+    top: 7px;
+}
+.pass app-icon {
+    width: 33px;
+    height: 34px;
+    font-size: 27px;
+    border-radius: 6px;
+    background: var(--tint);
+    color: var(--accent);
+}
+.pass span {
+    width: 40px;
+    height: 24px;
+    background: linear-gradient(
+        var(--text) 4px,
+        transparent 4px 10px,
+        var(--rim) 10px 14px,
+        transparent 14px 20px,
+        var(--rim) 20px
+    );
+    clip-path: polygon(0 0, 100% 0, 100% 60%, 72% 60%, 72% 100%, 0 100%);
+}
+.plus {
+    position: absolute;
+    right: 0;
+    bottom: 7px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--surface);
+    background: var(--primary);
+    color: var(--primary-content);
+    font-size: 22px;
+}
+.tools,
+.panel .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: var(--space-inset);
+}
+.tools {
+    padding-bottom: 0;
+}
+.tools app-icon {
+    color: var(--muted);
+}
+ul {
+    list-style: none;
+    margin: 0;
+    padding: 6px var(--space-inset);
+}
+li {
+    padding-block: 14px;
+}
+li + li,
+footer {
+    border-top: 1px solid var(--divider);
+}
+.details {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+strong {
+    font-weight: 500;
+}
+.details p,
+.limit,
+.field-label small,
+.disclosure small {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+.tick {
+    color: var(--success);
+}
+.limit {
+    padding: 0 var(--space-inset) 14px;
+}
+.extras {
+    border-top: 1px solid var(--divider);
+}
+.disclosure {
+    min-height: var(--control-height);
+    padding: 13px var(--space-inset);
+    text-align: start;
+    width: 100%;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+.disclosure:hover {
+    background: var(--inset);
+}
+.disclosure small {
+    display: block;
+}
+#arrival-options {
+    padding: 0 var(--space-inset) var(--space-inset);
+}
+.plate {
+    margin-top: 8px;
+}
+footer {
+    justify-content: flex-end;
+}
+.preview {
+    border: 1px solid var(--divider);
+    border-top: 4px solid var(--primary);
+    border-radius: 8px;
+    margin-block: 20px;
+    padding: 18px;
+    overflow-wrap: anywhere;
+}
+.preview .row + .row {
+    margin-top: 12px;
+}
+.preview .row:first-child {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--divider);
+}
+.preview app-icon {
+    color: var(--muted);
+}
+@container (max-width: 460px) {
+    .segments button {
+        padding-inline: 3px;
+        font-size: 14px;
+    }
+    .panel header button,
+    li button,
+    footer button {
+        flex: 1 1 auto;
+    }
+    .first {
+        padding-block: 28px;
+    }
+}

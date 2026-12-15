@@ -1,0 +1,280 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    --pad: clamp(14px, 2.3cqi, 24px);
+}
+.source,
+.review,
+.workspace footer,
+.paging {
+    padding: 16px var(--pad);
+}
+.source {
+    padding-bottom: 5px;
+}
+.file {
+    overflow-wrap: anywhere;
+}
+.workspace h3 {
+    font: var(--font-label);
+}
+.file p,
+#limits,
+.cta p,
+.review p,
+.mapping small,
+#room-mapping p {
+    font: var(--font-caption);
+    color: var(--muted);
+}
+#limits {
+    padding: 0 var(--pad) 16px;
+}
+.mapping-toggle {
+    padding: 12px var(--pad);
+    text-align: start;
+    width: 100%;
+    background: var(--canvas);
+    border-block: 1px solid var(--divider);
+    font-weight: 500;
+    min-height: var(--control-height);
+}
+.mapping-toggle:hover {
+    background: var(--inset);
+}
+.mapping-toggle span {
+    margin-inline-start: auto;
+    color: var(--success);
+    font: var(--font-caption);
+    gap: 5px;
+}
+.mapping-toggle span app-icon,
+.validation app-icon {
+    font-size: 17px;
+}
+.mapping-toggle .missing {
+    color: var(--warning);
+}
+#room-mapping {
+    padding: var(--pad);
+    border-bottom: 1px solid var(--divider);
+}
+.mapping {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+.mapping small {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+app-option {
+    overflow-wrap: anywhere;
+}
+.review h3 {
+    font: var(--font-section);
+    scroll-margin-top: calc(var(--header) + 16px);
+}
+.review p {
+    margin-top: 3px;
+}
+.inline-alert {
+    margin: 0 var(--pad) var(--pad);
+}
+table {
+    border-spacing: 0;
+    width: 100%;
+    text-align: start;
+    font-size: var(--control-text);
+    table-layout: fixed;
+}
+th,
+td {
+    text-align: start;
+    padding: 7px 8px;
+    height: var(--table-row-height);
+    border-top: 1px solid var(--divider);
+    overflow-wrap: anywhere;
+}
+th {
+    color: var(--muted);
+    font-weight: 500;
+}
+thead th {
+    background: var(--canvas);
+    font-size: 13px;
+    height: var(--control-height);
+}
+thead th:first-child,
+tbody th {
+    padding-inline-start: var(--pad);
+    width: 8%;
+}
+thead th:nth-child(4),
+thead th:nth-child(5) {
+    width: 8%;
+}
+thead th:nth-child(6) {
+    width: 12%;
+}
+thead th:nth-child(7) {
+    width: 23%;
+}
+thead th:last-child {
+    width: 12%;
+}
+tbody tr:hover {
+    background: var(--canvas);
+}
+td.name {
+    font-weight: 500;
+}
+td.problem span:last-child {
+    padding: 3px 6px;
+    background: var(--error-surface);
+    border-radius: 4px;
+    display: inline-block;
+    max-width: 100%;
+    font-weight: 500;
+}
+.issue,
+.problem {
+    color: var(--error);
+}
+.valid {
+    color: var(--success);
+}
+.validation .row {
+    gap: 6px;
+    font: var(--font-caption);
+}
+.issue + .issue {
+    margin-top: 5px;
+}
+.edit {
+    text-align: end;
+    padding-inline-end: var(--pad);
+}
+.edit button {
+    padding-inline: 6px;
+}
+.paging,
+.workspace footer {
+    border-top: 1px solid var(--divider);
+}
+.paging {
+    justify-content: center;
+}
+.cta {
+    margin-inline-start: auto;
+    gap: 16px;
+}
+.editor-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+}
+.editor footer {
+    justify-content: flex-end;
+}
+.mobile {
+    display: none;
+}
+@container (max-width: 830px) {
+    thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    table,
+    tbody {
+        display: block;
+    }
+    tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 12px;
+        padding: 12px var(--pad) 16px;
+        border-top: 1px solid var(--divider);
+    }
+    tbody th,
+    tbody td {
+        padding: 0;
+        width: auto;
+        height: auto;
+        border: 0;
+        align-self: center;
+    }
+    tbody th {
+        padding-inline-start: 0;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    .edit {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .mobile {
+        display: inline;
+        font: var(--font-caption);
+        color: var(--muted);
+    }
+    td .mobile {
+        display: block;
+    }
+    .validation,
+    td.name {
+        grid-column: 1/-1;
+    }
+    td.name .mobile {
+        display: none;
+    }
+    .validation {
+        margin-top: 6px;
+    }
+}
+@container (max-width: 570px) {
+    .file-actions,
+    .segments,
+    .cta {
+        width: 100%;
+    }
+    .file-actions {
+        flex-direction: row-reverse;
+    }
+    .file-actions button,
+    .workspace footer button {
+        flex: 1 1 auto;
+    }
+    .cta {
+        gap: 8px;
+    }
+    .cta p {
+        width: 100%;
+    }
+    .segments button {
+        padding-inline: 4px;
+    }
+    .mapping-toggle {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .mapping-toggle span {
+        margin-inline-start: 0;
+    }
+    .inline-alert {
+        flex-wrap: wrap;
+    }
+    .inline-alert button {
+        max-width: 100%;
+        margin-inline-start: 38px;
+    }
+}
+@media (max-width: 370px) {
+    .editor footer button {
+        flex: 1 1 100%;
+    }
+}

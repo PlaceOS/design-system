@@ -1,0 +1,126 @@
+.panel header,
+.panel footer {
+    padding: 16px var(--space-inset);
+}
+.panel header {
+    border-bottom: 1px solid var(--divider);
+}
+.panel h3 {
+    font: var(--font-section);
+}
+.panel header p,
+.panel footer p,
+.presence,
+.marker,
+.snapshot p {
+    font: var(--font-caption);
+}
+.presence {
+    gap: 7px;
+    color: var(--muted);
+}
+app-avatar {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+}
+app-avatar::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    inset-inline-end: 0;
+    background: var(--success);
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    width: 10px;
+    height: 10px;
+}
+.body {
+    padding: var(--space-inset);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+.updates:empty {
+    position: absolute;
+}
+.entry {
+    scroll-margin-block: calc(var(--header) + 16px) 16px;
+}
+.entry > .row {
+    margin-bottom: 6px;
+}
+.field-label {
+    margin-bottom: 0;
+}
+.marker {
+    color: var(--info);
+    background: var(--info-surface);
+    border-radius: 5px;
+    padding-inline: 7px;
+}
+.marker.review {
+    color: var(--warning);
+    background: var(--warning-surface);
+}
+.comparison {
+    padding: 12px;
+    background: var(--canvas);
+    border: 1px solid var(--divider);
+    border-radius: var(--control-radius);
+    margin-top: 10px;
+}
+.comparison p {
+    display: grid;
+    grid-template-columns: 10ch minmax(0, 1fr);
+    column-gap: 12px;
+    overflow-wrap: anywhere;
+}
+.comparison p + p {
+    margin-top: 4px;
+}
+.comparison strong {
+    font-weight: 500;
+    color: var(--text);
+}
+.comparison .row {
+    margin-top: 12px;
+}
+.panel footer {
+    border-top: 1px solid var(--divider);
+}
+.waiting {
+    margin-top: 12px;
+}
+.snapshot {
+    margin-top: 20px;
+    border-top: 1px solid var(--divider);
+    padding-top: 18px;
+}
+.snapshot h3 {
+    font: var(--font-label);
+}
+.snapshot .row + .row {
+    margin-top: 9px;
+}
+.snapshot app-icon {
+    color: var(--muted);
+    font-size: 18px;
+}
+.snapshot .row span {
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+@container (max-width: 460px) {
+    .comparison p {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .comparison button,
+    .panel footer button {
+        flex: 1 1 auto;
+    }
+    .panel footer button {
+        width: 100%;
+    }
+}

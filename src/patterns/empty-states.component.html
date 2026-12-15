@@ -1,0 +1,377 @@
+<section class="workspace" aria-labelledby="reception-title">
+    <header class="bar row spread wrap">
+        <h2 id="reception-title" class="row">
+            <app-icon>domain</app-icon>North Tower reception
+        </h2>
+        <button btn class="quiet" (click)="load('first')">
+            <app-icon>refresh</app-icon>Reset
+        </button>
+    </header>
+    <div class="simulation">
+        <div class="stage">
+            @if (adding()) {
+                <form
+                    class="panel"
+                    aria-labelledby="form-title"
+                    novalidate
+                    (submit)="$event.preventDefault(); save()"
+                >
+                    <header>
+                        <h2 id="form-title">Add visitor</h2>
+                        <p>North Tower · Today</p>
+                    </header>
+                    <div class="fields">
+                        <div>
+                            <label class="field-label" for="visitor-name"
+                                >Visitor name
+                                <span aria-hidden="true">*</span></label
+                            >
+                            <app-form-field>
+                                <input
+                                    #target
+                                    id="visitor-name"
+                                    [formField]="fields.name"
+                                    autocomplete="off"
+                                />
+                                <div error>Enter the visitor’s name.</div>
+                            </app-form-field>
+                        </div>
+                        <div>
+                            <label class="field-label" for="visitor-company"
+                                >Company <small>(optional)</small></label
+                            >
+                            <app-form-field
+                                ><input
+                                    id="visitor-company"
+                                    [formField]="fields.company"
+                                    autocomplete="off"
+                            /></app-form-field>
+                        </div>
+                    </div>
+                    <div class="extras">
+                        <button
+                            type="button"
+                            class="disclosure row"
+                            [attr.aria-expanded]="expanded()"
+                            aria-controls="arrival-options"
+                            (click)="expanded.set(!expanded())"
+                        >
+                            <app-icon>{{
+                                expanded() ? 'expand_more' : 'chevron_right'
+                            }}</app-icon>
+                            <span
+                                >Arrival options<small>{{
+                                    summary() || 'Visitor badge and parking'
+                                }}</small></span
+                            >
+                        </button>
+                        <div id="arrival-options" [hidden]="!expanded()">
+                            <label class="row choice"
+                                ><input
+                                    type="checkbox"
+                                    [formField]="fields.badge"
+                                />Print a visitor badge</label
+                            >
+                            <label class="row choice"
+                                ><input
+                                    type="checkbox"
+                                    [formField]="fields.parking"
+                                />Reserve parking</label
+                            >
+                            @if (draft().parking) {
+                                <div class="plate">
+                                    <label
+                                        class="field-label"
+                                        for="visitor-plate"
+                                        >Vehicle registration
+                                        <span aria-hidden="true">*</span></label
+                                    >
+                                    <app-form-field>
+                                        <input
+                                            id="visitor-plate"
+                                            [formField]="fields.registration"
+                                            autocomplete="off"
+                                        />
+                                        <div error>
+                                            Enter the vehicle registration or
+                                            clear Reserve parking.
+                                        </div>
+                                    </app-form-field>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <footer class="row wrap">
+                        <button btn type="button" (click)="cancel()">
+                            Cancel
+                        </button>
+                        <button btn class="primary">Save visitor</button>
+                    </footer>
+                </form>
+            } @else {
+                <section class="panel" aria-labelledby="list-title">
+                    <header class="row spread wrap">
+                        <h2 #target id="list-title" tabindex="-1">
+                            Today’s visitors
+                        </h2>
+                        @if (visitors().length && visitors().length < limit) {
+                            <button btn (click)="start()">
+                                <app-icon>add</app-icon>Add visitor
+                            </button>
+                        }
+                    </header>
+                    @if (!visitors().length) {
+                        <div class="empty first">
+                            <div class="illustration" aria-hidden="true">
+                                <div class="pass">
+                                    <app-icon>person</app-icon><span></span>
+                                </div>
+                                <app-icon class="plus">add</app-icon>
+                            </div>
+                            <h3>No visitors yet</h3>
+                            <p>
+                                Add a visitor so reception can check them in
+                                when they arrive.
+                            </p>
+                            <button btn class="primary" (click)="start()">
+                                <app-icon>add</app-icon>Add visitor
+                            </button>
+                        </div>
+                    } @else {
+                        <div class="tools">
+                            <div
+                                class="segments"
+                                role="group"
+                                aria-label="Arrival status"
+                                [style.--index]="arrived() ? 1 : 0"
+                            >
+                                <button
+                                    #expected
+                                    [attr.aria-pressed]="!arrived()"
+                                    (click)="changeView(false)"
+                                >
+                                    Expected
+                                </button>
+                                <button
+                                    #checked
+                                    [attr.aria-pressed]="arrived()"
+                                    (click)="changeView(true)"
+                                >
+                                    Checked in
+                                </button>
+                            </div>
+                            @if (list().length) {
+                                <app-form-field>
+                                    <app-icon prefix>search</app-icon>
+                                    <input
+                                        #search
+                                        aria-label="Search visitors"
+                                        type="search"
+                                        placeholder="Name or company"
+                                        maxlength="60"
+                                        [value]="query()"
+                                        (input)="query.set(search.value)"
+                                    />
+                                </app-form-field>
+                            }
+                        </div>
+                        <div class="visually-hidden" role="status">
+                            {{ matches().length }}
+                            {{ arrived() ? 'checked-in' : 'expected' }}
+                            {{
+                                matches().length === 1 ? 'visitor' : 'visitors'
+                            }}
+                            shown.
+                        </div>
+                        @if (!list().length) {
+                            <div class="empty">
+                                @if (arrived()) {
+                                    <app-icon class="symbol">schedule</app-icon>
+                                    <h3>No check-ins yet</h3>
+                                    <p>
+                                        Visitors appear here when reception
+                                        checks them in.
+                                    </p>
+                                    <button
+                                        btn
+                                        (click)="
+                                            changeView(false); expected.focus()
+                                        "
+                                    >
+                                        View expected visitors
+                                    </button>
+                                } @else {
+                                    <app-icon class="symbol done"
+                                        >check</app-icon
+                                    >
+                                    <h3>Everyone has checked in</h3>
+                                    <p>There are no more visitors due today.</p>
+                                    <button
+                                        btn
+                                        (click)="
+                                            changeView(true); checked.focus()
+                                        "
+                                    >
+                                        View checked-in visitors
+                                    </button>
+                                }
+                            </div>
+                        } @else if (!matches().length) {
+                            <div class="empty">
+                                <app-icon class="symbol">search</app-icon>
+                                <h3>No matching visitors</h3>
+                                <p>
+                                    No
+                                    {{ arrived() ? 'checked-in' : 'expected' }}
+                                    visitors match “{{ query().trim() }}”.
+                                </p>
+                                <button btn (click)="clearSearch()">
+                                    Clear search
+                                </button>
+                            </div>
+                        } @else {
+                            <ul>
+                                @for (visitor of matches(); track visitor) {
+                                    <li class="row wrap">
+                                        <app-avatar [name]="visitor.name" />
+                                        <div class="details">
+                                            <strong>{{ visitor.name }}</strong>
+                                            @if (visitor.company) {
+                                                <p>{{ visitor.company }}</p>
+                                            }
+                                            @if (visitor.badge) {
+                                                <p>Visitor badge</p>
+                                            }
+                                            @if (visitor.parking) {
+                                                <p>
+                                                    Parking ·
+                                                    {{ visitor.registration }}
+                                                </p>
+                                            }
+                                        </div>
+                                        @if (!visitor.arrived) {
+                                            <button
+                                                btn
+                                                [attr.aria-label]="
+                                                    'Check in ' + visitor.name
+                                                "
+                                                (click)="checkIn(visitor)"
+                                            >
+                                                Check in
+                                            </button>
+                                        } @else {
+                                            <app-icon class="tick"
+                                                >check</app-icon
+                                            >
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (visitors().length >= limit) {
+                            <p class="limit">
+                                This example holds eight visitors. Reset to
+                                start again.
+                            </p>
+                        }
+                    }
+                </section>
+            }
+        </div>
+        @if (adding()) {
+            <section class="scenarios" aria-labelledby="preview-title">
+                <h2 id="preview-title">Reception preview</h2>
+                <p>Check the details that reception will see.</p>
+                <div class="preview">
+                    <div class="row">
+                        <app-avatar [name]="draft().name" />
+                        <div class="details">
+                            <strong>{{
+                                draft().name.trim() || 'Visitor name'
+                            }}</strong>
+                            <p>{{ draft().company.trim() || 'North Tower' }}</p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <app-icon>person</app-icon
+                        >{{
+                            draft().badge ? 'Print a visitor badge' : 'No badge'
+                        }}
+                    </div>
+                    <div class="row">
+                        <app-icon>domain</app-icon
+                        >{{
+                            draft().parking
+                                ? 'Parking · ' +
+                                  (draft().registration.trim() ||
+                                      'Registration required')
+                                : 'No parking'
+                        }}
+                    </div>
+                </div>
+                <p>
+                    @if (!draft().parking) {
+                        Select <strong>Reserve parking</strong> in
+                        <strong>Arrival options</strong> to show the vehicle
+                        registration field.
+                    } @else if (fields.registration().invalid()) {
+                        Try to save with
+                        <strong>Arrival options</strong> closed. The form opens
+                        the section and shows the missing registration.
+                    } @else {
+                        The summary in <strong>Arrival options</strong> stays
+                        visible when the section is closed. Open it again to
+                        change the details.
+                    }
+                </p>
+            </section>
+        } @else {
+            <section class="scenarios" aria-labelledby="examples-title">
+                <h2 id="examples-title">Try an empty state</h2>
+                <p>Each example replaces the visitor list with sample data.</p>
+                <div class="options">
+                    @for (example of examples; track example.id) {
+                        <button class="row" (click)="load(example.id)">
+                            <app-icon>{{ example.icon }}</app-icon>
+                            <span
+                                >{{ example.label
+                                }}<small>{{ example.hint }}</small></span
+                            >
+                            <app-icon>chevron_right</app-icon>
+                        </button>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</section>
+<section class="workspace pattern-guide" aria-labelledby="rules-title">
+    <h2 id="rules-title">What to show and when</h2>
+    <div class="patterns">
+        <div>
+            <h3 class="row"><app-icon>list</app-icon>Explain the empty list</h3>
+            <p>
+                Give new users one way to start. If the work is complete,
+                confirm it and let them review it.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>search</app-icon>Keep the search visible
+            </h3>
+            <p>
+                Show which search found no matches. Let people clear it without
+                losing their place.
+            </p>
+        </div>
+        <div>
+            <h3 class="row">
+                <app-icon>layers</app-icon>Reveal related options
+            </h3>
+            <p>
+                Keep common fields visible. Summarise hidden choices and reopen
+                the section if a field needs attention.
+            </p>
+        </div>
+    </div>
+</section>

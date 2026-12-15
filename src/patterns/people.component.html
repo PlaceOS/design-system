@@ -1,0 +1,336 @@
+<section class="workspace" aria-labelledby="access-title">
+    <header class="row spread wrap">
+        <div class="row">
+            <app-icon class="badge-icon">group</app-icon>
+            <div>
+                <h2 id="access-title">North Tower access</h2>
+                <p role="status">
+                    {{ members().length - pending() }} active ·
+                    {{ pending() }} pending
+                </p>
+            </div>
+        </div>
+        <div class="row actions">
+            <button btn class="quiet" (click)="reset()">
+                <app-icon>refresh</app-icon>Reset
+            </button>
+            <button
+                #invite
+                btn
+                class="primary"
+                [disabled]="members().length >= limit"
+                (click)="open(invite)"
+            >
+                <app-icon>add</app-icon>Invite person
+            </button>
+        </div>
+    </header>
+    @if (members().length >= limit) {
+        <p class="limit">
+            This example holds {{ limit }} people. Remove a person or cancel an
+            invitation to add someone else.
+        </p>
+    }
+    <div class="filters row spread wrap">
+        <label class="search">
+            <app-icon>search</app-icon>
+            <input
+                #search
+                type="search"
+                aria-label="Search people"
+                placeholder="Search by name or email"
+                maxlength="254"
+                [value]="query()"
+                (input)="query.set(search.value)"
+            />
+        </label>
+        <div
+            class="segments"
+            role="group"
+            aria-label="Access status"
+            [style.--count]="views.length"
+            [style.--index]="views.indexOf(view())"
+        >
+            @for (state of views; track state) {
+                <button
+                    [attr.aria-pressed]="view() === state"
+                    (click)="view.set(state)"
+                >
+                    {{ state }}
+                </button>
+            }
+        </div>
+    </div>
+    <table aria-label="People with access or invitations to North Tower">
+        <thead>
+            <tr>
+                <th scope="col">Person</th>
+                <th scope="col">Role</th>
+                <th scope="col">Access via</th>
+                <th scope="col">Status</th>
+                <th scope="col">
+                    <span class="cdk-visually-hidden">Actions</span>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (member of results(); track member.email) {
+                @let pending_invite = member.source === 'Invitation';
+                @let own = member.email === self;
+                <tr>
+                    <th scope="row">
+                        <ng-container
+                            [ngTemplateOutlet]="identity"
+                            [ngTemplateOutletContext]="{ $implicit: member }"
+                        />
+                    </th>
+                    <td class="role">{{ member.role }}</td>
+                    <td class="source">
+                        <span class="row"
+                            ><app-icon>{{
+                                member.source === 'Facilities'
+                                    ? 'groups'
+                                    : pending_invite
+                                      ? 'send'
+                                      : 'person'
+                            }}</app-icon
+                            >{{
+                                member.source === 'Facilities'
+                                    ? 'Facilities group'
+                                    : member.source
+                            }}</span
+                        >
+                    </td>
+                    <td class="status-cell">
+                        <span class="state" [class.pending]="pending_invite">{{
+                            pending_invite ? 'Pending' : 'Active'
+                        }}</span>
+                    </td>
+                    <td class="menu">
+                        @if (own || member.source === 'Facilities') {
+                            @let reason =
+                                own
+                                    ? 'You cannot change your own access.'
+                                    : 'Manage this role in the Facilities group.';
+                            <span class="locked" [title]="reason"
+                                ><app-icon>lock</app-icon
+                                ><span class="cdk-visually-hidden">{{
+                                    reason
+                                }}</span></span
+                            >
+                        } @else {
+                            <button
+                                btn
+                                class="quiet square"
+                                #trigger
+                                [attr.aria-label]="'Actions for ' + member.name"
+                                [cdkMenuTriggerFor]="actions"
+                            >
+                                <app-icon>more_horiz</app-icon>
+                            </button>
+                            <ng-template #actions>
+                                <div
+                                    cdkMenu
+                                    [attr.aria-label]="
+                                        'Access for ' + member.name
+                                    "
+                                >
+                                    @if (pending_invite) {
+                                        <button
+                                            cdkMenuItem
+                                            (cdkMenuItemTriggered)="
+                                                accept(member)
+                                            "
+                                        >
+                                            <app-icon>check</app-icon>Simulate
+                                            acceptance
+                                        </button>
+                                    } @else {
+                                        <button
+                                            cdkMenuItem
+                                            (cdkMenuItemTriggered)="
+                                                open(trigger, member)
+                                            "
+                                        >
+                                            <app-icon>edit</app-icon>Change role
+                                        </button>
+                                    }
+                                    <button
+                                        cdkMenuItem
+                                        class="remove"
+                                        (cdkMenuItemTriggered)="
+                                            remove(member, trigger)
+                                        "
+                                    >
+                                        <app-icon>{{
+                                            pending_invite ? 'cancel' : 'block'
+                                        }}</app-icon
+                                        >{{
+                                            pending_invite
+                                                ? 'Cancel invitation'
+                                                : 'Remove access'
+                                        }}
+                                    </button>
+                                </div>
+                            </ng-template>
+                        }
+                    </td>
+                </tr>
+            } @empty {
+                <tr>
+                    <td colspan="5" class="empty">
+                        <h3>No matching people</h3>
+                        <button
+                            btn
+                            class="quiet"
+                            (click)="clearFilters(); search.focus()"
+                        >
+                            Clear filters
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="note row">
+        <app-icon>lock</app-icon>You can’t change your own role here. Manage
+        inherited roles in the group that grants access.
+    </p>
+</section>
+<section class="sheet guide" aria-label="North Tower roles">
+    @for (item of roles; track item.name) {
+        <div>
+            <h2 class="row">
+                <app-icon>{{ item.icon }}</app-icon
+                >{{ item.name }}
+            </h2>
+            <p>{{ item.description }}</p>
+        </div>
+    }
+</section>
+
+<ng-template #identity let-person>
+    <span class="row identity">
+        <app-avatar [name]="person.name === person.email ? '' : person.name" />
+        <span class="details"
+            >{{ person.name }}
+            @if (person.email === self) {
+                <span class="you">You</span>
+            }
+            @if (person.email !== person.name) {
+                <small>{{ person.email }}</small>
+            }
+        </span>
+    </span>
+</ng-template>
+
+<ng-template #editor>
+    @let member = editing();
+    <form
+        class="dialog editor"
+        novalidate
+        (submit)="$event.preventDefault(); save()"
+    >
+        <header class="row spread">
+            <h2>{{ member ? 'Change role' : 'Invite person' }}</h2>
+            <button
+                type="button"
+                btn
+                class="quiet square"
+                aria-label="Close dialog"
+                (click)="close()"
+            >
+                <app-icon>close</app-icon>
+            </button>
+        </header>
+        <div class="editor-body">
+            @if (member) {
+                <ng-container
+                    [ngTemplateOutlet]="identity"
+                    [ngTemplateOutletContext]="{ $implicit: member }"
+                />
+            } @else {
+                <div>
+                    <label for="invite-email" class="field-label"
+                        >Name or email <span aria-hidden="true">*</span></label
+                    >
+                    <app-form-field>
+                        <app-icon prefix>search</app-icon>
+                        <input
+                            id="invite-email"
+                            placeholder="Find someone or enter an email"
+                            [formField]="fields.email"
+                            [appAutocomplete]="people"
+                            aria-describedby="invite-hint"
+                        />
+                        <div error role="alert">
+                            @if (duplicate(); as existing) {
+                                {{
+                                    existing.source === 'Invitation'
+                                        ? 'An invitation is already pending for this email.'
+                                        : 'This person already has access.'
+                                }}
+                            } @else {
+                                Select a person or enter a valid email address.
+                            }
+                        </div>
+                    </app-form-field>
+                    <app-autocomplete #people>
+                        @for (person of suggestions(); track person.email) {
+                            <app-option [value]="person.email">
+                                <ng-container
+                                    [ngTemplateOutlet]="identity"
+                                    [ngTemplateOutletContext]="{
+                                        $implicit: person,
+                                    }"
+                                />
+                            </app-option>
+                        } @empty {
+                            <app-option disabled
+                                >No matches in the directory</app-option
+                            >
+                        }
+                    </app-autocomplete>
+                </div>
+            }
+            <div>
+                <span class="field-label" id="tower-role"
+                    >North Tower role</span
+                >
+                <app-form-field>
+                    <app-select
+                        aria-labelledby="tower-role"
+                        aria-describedby="role-details"
+                        [formField]="fields.role"
+                    >
+                        @for (item of roles; track item.name) {
+                            <app-option [value]="item.name">{{
+                                item.name
+                            }}</app-option>
+                        }
+                    </app-select>
+                </app-form-field>
+                <p class="hint" id="role-details" aria-live="polite">
+                    {{ role().description }}
+                </p>
+            </div>
+            @if (!member) {
+                <p class="hint row" id="invite-hint">
+                    <app-icon>info</app-icon>Access starts when the person
+                    accepts. This example sends no email.
+                </p>
+            }
+        </div>
+        <footer class="row wrap">
+            <button type="button" btn (click)="close()">Cancel</button>
+            <button
+                type="submit"
+                btn
+                class="primary"
+                [disabled]="member?.role === draft().role"
+            >
+                {{ member ? 'Save role' : 'Create invitation' }}
+            </button>
+        </footer>
+    </form>
+</ng-template>
