@@ -89,9 +89,6 @@ h2 {
 .brand a {
     display: block;
 }
-.theme-dark .brand img {
-    filter: brightness(0) invert(1);
-}
 .brand span {
     border-left: 1px solid var(--divider);
     padding-left: 19px;

@@ -224,9 +224,12 @@ app-select {
     min-height: var(--control-height);
 }
 .choice input {
+    /* Material Symbols Rounded, embedded so controls work before fonts load. */
+    --check: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='40 40 880 880'><path d='M382 606 721 267Q733 255 749 255Q765 255 777 267Q789 279 789 295.5Q789 312 777 324L410 692Q398 704 382 704Q366 704 354 692L182 520Q170 508 170.5 491.5Q171 475 183 463Q195 451 211.5 451Q228 451 240 463Z'/></svg>");
     flex: none;
     cursor: pointer;
     margin: 0;
+    padding: 0;
     appearance: none;
     display: grid;
     place-items: center;
@@ -244,57 +247,61 @@ app-select {
     box-shadow: none;
     animation: select var(--spring);
 }
-.choice input:not([role='switch']):checked::before {
+.choice input:checked::after,
+.choice input:indeterminate::after,
+.choice input[role='switch']::after {
     content: '';
-    width: 55%;
-    height: 30%;
-    border-left: 2px solid var(--primary-content);
-    border-bottom: 2px solid var(--primary-content);
-    transform: translateY(-1px) rotate(-45deg);
-}
-.choice input:indeterminate::before {
-    content: '';
+    width: 100%;
+    height: 100%;
     background: var(--primary-content);
-    width: 60%;
-    height: 2px;
+    mask: var(--check) center / contain no-repeat;
+}
+.choice input:indeterminate::after {
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='40 40 880 880'><path d='M240 520Q223 520 211.5 508.5Q200 497 200 480Q200 463 211.5 451.5Q223 440 240 440H720Q737 440 748.5 451.5Q760 463 760 480Q760 497 748.5 508.5Q737 520 720 520Z'/></svg>");
 }
 .choice input[role='switch'] {
-    appearance: none;
-    position: relative;
-    border: 1px solid var(--outline);
-    border-radius: 6px;
+    --thumb: calc(var(--icon-size) - 2px);
+    grid-template: var(--thumb) / var(--thumb);
+    padding: 2px;
+    width: calc(2 * var(--thumb) + 6px);
+    height: calc(var(--thumb) + 6px);
+    border-radius: 7px;
+    background: var(--divider);
     box-shadow: var(--shadow-inset);
-    width: 40px;
-    height: 22px;
-    background: var(--inset);
-    transition: background var(--hover);
+    transition:
+        background var(--hover),
+        border-color var(--hover);
     animation: none;
 }
+.choice input[role='switch']::before,
+.choice input[role='switch']::after {
+    grid-area: 1 / 1;
+    transition: transform var(--spring);
+}
 .choice input[role='switch']::before {
-    content: '×';
-    position: absolute;
-    left: 1px;
-    top: 0;
-    display: grid;
-    place-items: center;
-    width: 19px;
-    height: 19px;
-    color: #5c6277;
+    content: '';
+    place-self: stretch;
     background: white;
-    font: 600 14px/1 var(--font);
     border-radius: 4px;
     box-shadow: 0 1px 0 var(--drop);
-    transition: transform var(--spring);
+}
+.choice input[role='switch']::after {
+    background: #292f5b;
+}
+.choice input[role='switch']:not(:checked)::after {
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='40 40 880 880'><path d='M480 536 284 732Q273 743 256 743Q239 743 228 732Q217 721 217 704Q217 687 228 676L424 480L228 284Q217 273 217 256Q217 239 228 228Q239 217 256 217Q273 217 284 228L480 424L676 228Q687 217 704 217Q721 217 732 228Q743 239 743 256Q743 273 732 284L536 480L732 676Q743 687 743 704Q743 721 732 732Q721 743 704 743Q687 743 676 732Z'/></svg>");
+    background: #5c6277;
 }
 .choice input[role='switch']:checked {
     background: var(--primary);
-    border-color: var(--base, var(--primary));
     box-shadow: inset 0 1px #0003;
 }
-.choice input[role='switch']:checked::before {
-    content: '✓';
-    color: #292f5b;
-    transform: translateX(17px);
+.choice input[role='switch']:dir(rtl) {
+    --travel: -100%;
+}
+.choice input[role='switch']:checked::before,
+.choice input[role='switch']:checked::after {
+    transform: translateX(var(--travel, 100%));
 }
 .select-panel,
 .cdk-menu,
@@ -427,7 +434,7 @@ app-option[aria-selected='true'] {
         appearance: auto;
     }
     .choice input::before,
-    .choice input[role='switch']::before {
+    .choice input::after {
         display: none;
     }
 }

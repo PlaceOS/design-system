@@ -22,7 +22,11 @@
             href="#playground"
             aria-label="PlaceOS playground"
             (click)="open_nav.set(false)"
-            ><img src="logo.svg" alt="PlaceOS" width="106" height="31"
+            ><img
+                [src]="dark() ? 'logo.svg#dark' : 'logo.svg'"
+                alt="PlaceOS"
+                width="106"
+                height="31"
         /></a>
         <span>Design system</span>
     </div>
