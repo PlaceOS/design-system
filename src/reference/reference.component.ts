@@ -287,6 +287,14 @@ const PAGES = [
         intro: 'Find a page, look up a meeting room or change a setting from the command palette.',
     },
     {
+        id: 'lists',
+        load: () =>
+            import('../patterns/lists.component').then((m) => m.ListsComponent),
+        title: 'Lists',
+        icon: 'checklist',
+        intro: 'Compare single-line and multiline items, then try a checklist, a ranked list and a description list.',
+    },
+    {
         id: 'tables',
         title: 'Tables',
         icon: 'list',

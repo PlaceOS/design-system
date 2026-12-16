@@ -1,0 +1,297 @@
+<div class="examples">
+    <section class="workspace anatomy" aria-labelledby="anatomy-title">
+        <header class="bar row spread wrap">
+            <h2 id="anatomy-title" class="row">
+                <app-icon>list</app-icon>List item anatomy
+            </h2>
+            <div
+                class="segments"
+                role="group"
+                aria-label="List preview width"
+                [style.--index]="narrow() ? 1 : 0"
+            >
+                <button
+                    [attr.aria-pressed]="!narrow()"
+                    (click)="narrow.set(false)"
+                >
+                    Wide
+                </button>
+                <button
+                    [attr.aria-pressed]="narrow()"
+                    (click)="narrow.set(true)"
+                >
+                    Narrow
+                </button>
+            </div>
+        </header>
+        <div class="comparison">
+            <div class="stage">
+                <ul
+                    class="sample"
+                    role="list"
+                    aria-label="List item examples"
+                    [class.narrow]="narrow()"
+                >
+                    <li>
+                        <a class="item" href="#locations">
+                            <span class="thumbnail" aria-hidden="true"></span>
+                            <strong>North Tower</strong>
+                            <app-icon>chevron_right</app-icon>
+                        </a>
+                    </li>
+                    <li>
+                        <details>
+                            <summary class="item">
+                                <app-avatar name="Alex Smith" />
+                                <span>
+                                    <strong>Alex Smith</strong>
+                                    <small
+                                        >Workplace Services · Sydney · North
+                                        Tower</small
+                                    >
+                                </span>
+                                <app-icon>expand_more</app-icon>
+                            </summary>
+                            <p>alex.smith&#64;example.com</p>
+                        </details>
+                    </li>
+                    <li>
+                        <a class="item" href="#tables/banksia">
+                            <app-icon class="badge-icon">meeting_room</app-icon>
+                            <span>
+                                <strong>Banksia</strong>
+                                North&nbsp;Tower&nbsp;· Level&nbsp;3&nbsp;·
+                                8&nbsp;seats
+                            </span>
+                            <app-icon>chevron_right</app-icon>
+                        </a>
+                    </li>
+                    <li class="item">
+                        <app-icon class="badge-icon">event</app-icon>
+                        <span>
+                            <strong>Design review</strong>
+                            Today&nbsp;· 10:00–11:00&nbsp;am
+                        </span>
+                    </li>
+                    <li class="item">
+                        <app-icon class="badge-icon">event_busy</app-icon>
+                        <span>
+                            <strong>Booking cancelled</strong>
+                            Banksia is closed for maintenance. Choose another
+                            room for your meeting.
+                        </span>
+                        <time datetime="09:15">9:15 am</time>
+                    </li>
+                    <li class="item">
+                        <app-icon class="badge-icon">tv</app-icon>
+                        <span>
+                            <strong>Meeting room display</strong>
+                            <small>Last connected 12 minutes ago</small>
+                        </span>
+                        <span class="state" data-status="Offline">Offline</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="notes">
+                <h3>Primary text</h3>
+                <p>
+                    Use medium weight for the name or event. Keep the row to one
+                    line when the name alone identifies the item.
+                </p>
+                <h3>Essential secondary text</h3>
+                <p>
+                    Keep the same size and colour on both lines. Use regular
+                    weight for details people need, such as the meeting time.
+                    Let them wrap.
+                </p>
+                <h3>Supporting text</h3>
+                <p>
+                    Use muted text for extra context. Only shorten text if
+                    people can reveal it. Expand Alex Smith to see the full
+                    details.
+                </p>
+                <h3>Leading and trailing content</h3>
+                <p>
+                    Use an avatar, thumbnail or icon to help people scan the
+                    list. Put the status, time or action at the end. Use a
+                    chevron for a link.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="available-title">
+        <div class="row spread wrap">
+            <h2 id="available-title">Available rooms</h2>
+            <span role="status"
+                >{{ matches().length }}
+                {{ matches().length === 1 ? 'room' : 'rooms' }}</span
+            >
+        </div>
+        <p>Select rooms for a team of eight. Search keeps your selections.</p>
+        <label class="search">
+            <app-icon>search</app-icon>
+            <input
+                #search
+                type="search"
+                aria-label="Search available rooms"
+                placeholder="Room or building"
+                maxlength="64"
+                [value]="query()"
+                (input)="query.set(search.value)"
+            />
+        </label>
+        @for (group of groups(); track group.building) {
+            <h3 class="row"><app-icon>domain</app-icon>{{ group.building }}</h3>
+            <ul class="rooms" role="list" [attr.aria-label]="group.building">
+                @for (room of group.rooms; track room.name) {
+                    <li>
+                        <label class="choice">
+                            <input
+                                type="checkbox"
+                                [checked]="shortlist().includes(room)"
+                                (change)="toggle(room)"
+                            />
+                            <span>{{ room.name }}</span>
+                            <small
+                                >Level {{ room.floor }} ·
+                                {{ room.seats }} seats</small
+                            >
+                        </label>
+                    </li>
+                }
+            </ul>
+        } @empty {
+            <div class="empty">
+                <app-icon>search</app-icon>
+                <h3>No matching rooms</h3>
+                <p>Try another room or building name.</p>
+                <button btn (click)="query.set(''); search.focus()">
+                    Clear search
+                </button>
+            </div>
+        }
+    </section>
+
+    <div class="preferences">
+        <section class="sheet" aria-labelledby="shortlist-title">
+            <div class="row spread wrap">
+                <h2 id="shortlist-title">Shortlist</h2>
+                <span role="status">{{ shortlist().length }} selected</span>
+            </div>
+            @if (shortlist().length) {
+                <p>Use the arrows to put your preferred room first.</p>
+                <ol aria-labelledby="shortlist-title">
+                    @for (room of shortlist(); track room.name) {
+                        <li>
+                            <div class="row">
+                                <span>{{ room.name }}</span>
+                                <button
+                                    #up
+                                    btn
+                                    class="square quiet"
+                                    [attr.aria-label]="
+                                        'Move ' + room.name + ' up'
+                                    "
+                                    [attr.aria-disabled]="$first"
+                                    (click)="move($index, -1, up)"
+                                >
+                                    <app-icon>arrow_upward</app-icon>
+                                </button>
+                                <button
+                                    #down
+                                    btn
+                                    class="square quiet"
+                                    [attr.aria-label]="
+                                        'Move ' + room.name + ' down'
+                                    "
+                                    [attr.aria-disabled]="$last"
+                                    (click)="move($index, 1, down)"
+                                >
+                                    <app-icon>arrow_downward</app-icon>
+                                </button>
+                            </div>
+                        </li>
+                    }
+                </ol>
+            } @else {
+                <div class="empty">
+                    <app-icon>checklist</app-icon>
+                    <h3>No rooms selected</h3>
+                    <p>Select a room to start your shortlist.</p>
+                    <button btn (click)="query.set(''); search.focus()">
+                        Show available rooms
+                    </button>
+                </div>
+            }
+            <span class="visually-hidden" role="status">{{
+                announcement()
+            }}</span>
+        </section>
+
+        @if (shortlist()[0]; as room) {
+            <section class="sheet" aria-labelledby="details-title">
+                <h2 id="details-title">First choice</h2>
+                <dl>
+                    <div>
+                        <dt>Room</dt>
+                        <dd>{{ room.name }}</dd>
+                    </div>
+                    <div>
+                        <dt>Building</dt>
+                        <dd>{{ room.building }}</dd>
+                    </div>
+                    <div>
+                        <dt>Floor</dt>
+                        <dd>Level {{ room.floor }}</dd>
+                    </div>
+                    <div>
+                        <dt>Capacity</dt>
+                        <dd>{{ room.seats }} seats</dd>
+                    </div>
+                </dl>
+            </section>
+        }
+    </div>
+
+    <section class="sheet">
+        <h2>Choose a list format</h2>
+        <ul class="guidance">
+            <li>Use bullets when the order does not matter.</li>
+            <li>
+                Group related choices under a heading. Use checkboxes when
+                people can select more than one item.
+            </li>
+            <li>Number steps or choices when the order matters.</li>
+            <li>Use a description list to pair each label with its value.</li>
+            <li>Use a table to compare values across several items.</li>
+        </ul>
+    </section>
+
+    <nav class="sheet nav-links" aria-labelledby="related-title">
+        <h2 id="related-title">Related patterns</h2>
+        <p>Use a link for each destination. Make the whole row clickable.</p>
+        <ul role="list">
+            <li>
+                <a href="#search"
+                    ><app-icon>search</app-icon>Search and discovery<app-icon
+                        >chevron_right</app-icon
+                    ></a
+                >
+            </li>
+            <li>
+                <a href="#tables"
+                    ><app-icon>list</app-icon>Tables<app-icon
+                        >chevron_right</app-icon
+                    ></a
+                >
+            </li>
+            <li>
+                <a href="#empty-states"
+                    ><app-icon>layers</app-icon>Empty states and progressive
+                    disclosure<app-icon>chevron_right</app-icon></a
+                >
+            </li>
+        </ul>
+    </nav>
+</div>

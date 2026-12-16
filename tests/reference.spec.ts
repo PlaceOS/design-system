@@ -419,6 +419,79 @@ test('mobile navigation closes on Escape and links to the sample booking', async
     await expect(page.getByRole('link', { name: /Banksia/ })).toBeVisible();
 });
 
+test('a narrow list lets keyboard users reveal truncated details', async ({
+    page,
+}) => {
+    await page.goto('/#lists');
+    const examples = page.getByRole('region', { name: 'List item anatomy' });
+    const person = examples.locator('summary');
+    const clipped = () =>
+        person
+            .getByText(/Workplace Services/)
+            .evaluate((text) => text.scrollWidth > text.clientWidth);
+    await examples.getByRole('button', { name: 'Narrow' }).click();
+    await expect.poll(clipped).toBe(true);
+    await person.press('Enter');
+    await expect.poll(clipped).toBe(false);
+    await expect(person).toBeFocused();
+    await person.press('Space');
+    await expect.poll(clipped).toBe(true);
+    await examples.getByRole('button', { name: 'Wide' }).click();
+    await expect.poll(clipped).toBe(false);
+});
+
+test('room search keeps the shortlist and keyboard moves update the first choice', async ({
+    page,
+}) => {
+    await page.goto('/#lists');
+    const search = page.getByRole('searchbox', {
+        name: 'Search available rooms',
+    });
+    const shortlist = page.getByRole('list', { name: 'Shortlist' });
+    const details = page.getByRole('region', { name: 'First choice' });
+    await search.fill('south tower');
+    await expect(page.getByRole('list', { name: 'North Tower' })).toBeHidden();
+    await page.getByRole('checkbox', { name: /Eucalypt/ }).check();
+    await search.fill('no such room');
+    await expect(shortlist.getByRole('listitem')).toHaveCount(4);
+    await page.getByRole('button', { name: 'Clear search' }).click();
+    await expect(search).toBeFocused();
+    await expect(
+        page.getByRole('checkbox', { name: /Eucalypt/ }),
+    ).toBeChecked();
+
+    const up = shortlist.getByRole('button', { name: 'Move Casuarina up' });
+    await up.press('Enter');
+    await expect(up).toBeFocused();
+    await expect(up).toBeDisabled();
+    await expect(shortlist.getByRole('listitem').first()).toContainText(
+        'Casuarina',
+    );
+    await expect(details).toContainText('Casuarina');
+    await page.getByRole('checkbox', { name: /Casuarina/ }).uncheck();
+    await expect(details).toContainText('Boronia');
+});
+
+test('an empty shortlist offers a way back to the rooms on mobile', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/#lists');
+    await page.getByRole('heading', { name: 'Available rooms' }).waitFor();
+    for (const checkbox of await page.getByRole('checkbox').all()) {
+        await checkbox.uncheck();
+    }
+    await expect(
+        page.getByRole('region', { name: 'First choice' }),
+    ).toBeHidden();
+    await page.getByRole('button', { name: 'Show available rooms' }).click();
+    await expect(page.getByRole('searchbox')).toBeFocused();
+    await page.getByRole('checkbox', { name: /Grevillea/ }).check();
+    await expect(
+        page.getByRole('region', { name: 'First choice' }),
+    ).toContainText('Grevillea');
+});
+
 test('room filters combine, reset the page and recover from no matches', async ({
     page,
 }) => {

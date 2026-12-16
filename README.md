@@ -677,6 +677,49 @@ any page to open the command palette.
   search. Select **Clear all** or reload the page to clear the list. The
   example keeps this history in memory. It does not store queries or commands.
 
+## Lists
+
+Open [Lists](http://localhost:4300/#lists) to compare list items and
+choose a room for eight people. Changes stay on this page.
+
+### List item anatomy
+
+Use medium weight for the primary text. Use one line when the name alone
+identifies the item. Choose the style of the second line by its purpose.
+
+- Keep the same text size and colour for essential details. Use regular
+  weight and let the text wrap. The room capacity, meeting time and reason
+  for a cancellation must stay visible.
+- Use muted text for extra context. If you shorten it, give people a way
+  to read it in full. Select **Narrow** and expand **Alex Smith** to see
+  the full department and location. On small screens the list already
+  fits the screen.
+
+Use an avatar, thumbnail or icon to help people identify the item. Put
+the time, status or action at the end of the row. Move the time or status
+below the text if there is too little space.
+
+### Choose a list format
+
+- Group related choices under a heading. Use a checkbox for each room so
+  people can select more than one. Search by room or building. A search
+  hides rooms that do not match and keeps the shortlist.
+- Use a numbered list (`ol`) when the order matters. Use the arrow buttons
+  to move a room. Keep focus on the button and announce the new position
+  to screen readers.
+- Use a description list (`dl`) for the details of one item. **First choice**
+  shows the room at the top of the shortlist. Use
+  [Tables](#tables-filters-and-pagination) to compare values across rooms.
+- Use bullets (`ul`) when the order does not matter. For navigation, make
+  each row a link, as in **Related patterns**.
+
+On narrow screens, put the floor and capacity below the room name. Keep
+the full row inside the checkbox label so people can tap anywhere on it.
+
+Clear all the checkboxes to see an empty shortlist. Search for a room
+that does not exist to see the other empty state. **Clear search** shows
+the rooms again and returns focus to the search field.
+
 ## Tables, filters and pagination
 
 Open [Tables](http://localhost:4300/#tables) to try the 24 sample rooms.
