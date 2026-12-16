@@ -5,9 +5,10 @@ import { IconComponent } from '../controls/icon.component';
 import { DashboardComponent, WidgetDirective } from './dashboard.component';
 import { ROOMS } from './sample-rooms';
 
-const ROOMS_IN_REPORT = ROOMS.filter(
-    (room) => room.building === 'North Tower',
-).slice(0, 3);
+// The sample hour columns use this order.
+const ROOMS_IN_REPORT = ['Acacia', 'Banksia', 'Casuarina'].map(
+    (name) => ROOMS.find((room) => room.name === name)!,
+);
 const HOURS_PER_ROOM = 8;
 const DAILY_CAPACITY = HOURS_PER_ROOM * ROOMS_IN_REPORT.length;
 const SERIES = [

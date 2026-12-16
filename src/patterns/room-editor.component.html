@@ -3,6 +3,10 @@
 } @else if (inline()) {
     <p>Room settings are open in a dialog.</p>
 }
+<!-- Wait for the first binding pass so form setup cannot overwrite an early edit. -->
+<ng-template #dialog>
+    <ng-container [ngTemplateOutlet]="editor" />
+</ng-template>
 <ng-template #editor>
     <form
         class="dialog editor"

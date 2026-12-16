@@ -28,6 +28,13 @@ const CLOCK = new Intl.DateTimeFormat(document.documentElement.lang, {
     minute: '2-digit',
 });
 
+const TIME_LABELS = new Map(
+    TIMES.flatMap((start) => [start, start + 30]).map((minutes) => [
+        minutes,
+        CLOCK.format(new Date(2026, 11, 15, 0, minutes)),
+    ]),
+);
+
 interface Booking {
     title: string;
     start: number;
@@ -86,7 +93,7 @@ export class MobileComponent {
     protected readonly distance = signal(0);
 
     protected time(minutes: number) {
-        return CLOCK.format(new Date(2026, 11, 15, 0, minutes));
+        return TIME_LABELS.get(minutes) ?? '';
     }
 
     private _showPhone() {

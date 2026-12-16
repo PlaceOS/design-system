@@ -3,6 +3,7 @@ import { ok } from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 test('cancel restores the last save and leaves the preview switch alone', async ({
+    browserName,
     page,
 }) => {
     await page.goto('/');
@@ -18,13 +19,21 @@ test('cancel restores the last save and leaves the preview switch alone', async 
     await expect(name).toHaveAttribute('aria-invalid', 'true');
     await seats.fill('8');
     await name.fill('Jacaranda');
+    await expect(display).toHaveScreenshot([browserName, 'checked.png']);
     await display.uncheck();
     await save.click();
     await display.check();
     await name.fill('Waratah');
-    await page.getByRole('switch').click();
+    const preview = page.getByRole('switch', { name: 'Show preview' });
+    const summary = page.locator('.editor .summary');
+    await expect(summary).toContainText('Waratah');
+    await expect(preview).toHaveScreenshot([browserName, 'switch-on.png']);
+    await preview.click();
+    await expect(summary).toBeHidden();
+    await expect(preview).toHaveScreenshot([browserName, 'switch-off.png']);
     await page.getByRole('button', { name: 'Cancel' }).click();
-    await expect(page.getByRole('switch')).not.toBeChecked();
+    await expect(preview).not.toBeChecked();
+    await expect(summary).toBeHidden();
     await expect(name).toHaveValue('Jacaranda');
     await expect(display).not.toBeChecked();
 });
@@ -38,6 +47,9 @@ test('colour overrides are independent for each theme', async ({ page }) => {
     await expect(page.getByText('7.02:1')).toBeVisible();
     const mode = page.getByRole('button', { name: 'Dark mode' });
     await mode.click();
+    await expect(page.getByRole('img', { name: 'PlaceOS' })).toHaveScreenshot(
+        'dark-logo.png',
+    );
     await page.getByLabel('Override text', { exact: true }).fill('#abbccc');
     await expect(primary).toHaveValue('#c92366');
     const download = page.waitForEvent('download');
@@ -56,17 +68,131 @@ test('colour overrides are independent for each theme', async ({ page }) => {
     await expect(on_primary).toHaveValue('#ffffff');
 });
 
-test('touch sizing reaches the dialog and the floor dropdown', async ({
+test('leaving a loading example prevents a late response from replacing the next page', async ({
     page,
 }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Touch' }).click();
+    await expect(page.getByLabel('Room name')).toBeVisible();
+    let release: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+        '**/*.js',
+        async (route) => {
+            await held;
+            await route.continue();
+        },
+        { times: 1 },
+    );
+    const request = page.waitForRequest('**/*.js');
+    await page.goto('/#uploads');
+    const script = await request;
+    try {
+        await expect(page.getByText(/Loading File uploads/)).toBeVisible();
+        await page.goto('/#mobile');
+        await expect(page.locator('app-mobile')).toBeVisible();
+    } finally {
+        release!();
+    }
+    // Await the same module and its dependencies before checking the current view.
+    await page.evaluate(async (url) => {
+        await import(url);
+        await new Promise(requestAnimationFrame);
+    }, script.url());
+    await expect(page.locator('app-mobile')).toBeVisible();
+    await expect(page.locator('app-uploads')).toHaveCount(0);
+});
+
+test('a failed example warns before reloading and leaves Jobs accessible', async ({
+    page,
+}) => {
+    await page.goto('/#jobs');
+    await page.getByRole('button', { name: 'Start export' }).click();
+    await expect(page.getByRole('article')).toBeVisible();
+    await page.route('**/*.js', (route) => route.abort(), { times: 1 });
+    await page.goto('/#uploads');
+    await expect(page.getByRole('alert')).toContainText(
+        'Reloading clears your exports. Check Jobs first.',
+    );
+    await page.locator('header .job-link').click();
+    await expect(page.getByRole('article')).toBeVisible();
+});
+
+test('the icon gallery filters spaced names and shows the selected glyph', async ({
+    page,
+}) => {
+    const full_fonts: string[] = [];
+    page.on('request', (request) => {
+        const url = request.url();
+        if (
+            request.resourceType() === 'font' &&
+            url.includes('material-symbols-rounded') &&
+            !url.includes('subset')
+        )
+            full_fonts.push(url);
+    });
+    await page.goto('/#icons');
+    const search = page.getByRole('searchbox', { name: 'Find an icon' });
+    await search.fill('wifi off');
+    const choice = page.getByRole('button', { name: 'wifi_off' });
+    await expect(page.locator('.icon-grid button')).toHaveCount(1);
+    await choice.click();
+    await expect(choice).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('main code.row')).toContainText('wifi_off');
+    const preview = page.locator('main code.row i');
+    await expect(preview).toHaveText('wifi_off');
+    const width = await preview.evaluate(async (glyph) => {
+        await document.fonts.ready;
+        return (
+            glyph.getBoundingClientRect().width /
+            parseFloat(getComputedStyle(glyph).fontSize)
+        );
+    });
+    expect(width).toBeCloseTo(1);
+    expect(full_fonts).toHaveLength(0);
+    await search.fill('not an icon name');
+    await expect(page.getByRole('status')).toHaveText('No matching icons.');
+});
+
+test('mobile button feedback stays in view and the shared menu reports the selected command', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 650 });
+    await page.goto('/#buttons');
+    await page
+        .getByRole('button', { name: 'Save changes', disabled: false })
+        .click();
+    await expect(page.getByText('Primary button pressed')).toBeInViewport();
+    await page.setViewportSize({ width: 320, height: 570 });
+    await page
+        .getByRole('button', { name: 'View details', disabled: false })
+        .click();
+    await expect(page.getByText('Quiet button pressed')).toBeInViewport();
+    await page.goto('/#elevation');
+    await page.getByRole('button', { name: 'Actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+    await expect(page.getByRole('status')).toHaveText('Duplicate selected');
+});
+
+test('touch sizing reaches the dialog and the floor dropdown', async ({
+    page,
+}) => {
+    await page.goto('/#sizing');
+    const touch = page.getByRole('main').getByRole('button', { name: 'Touch' });
+    await touch.click();
+    await expect(touch).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('link', { name: 'PlaceOS playground' }).click();
     await page.getByRole('button', { name: 'Open dialog' }).click();
     const floor = page.getByRole('dialog').getByRole('combobox');
-    await floor.click();
+    await floor.press('Enter');
+    await expect(page.getByRole('listbox')).toHaveAccessibleName('Floor');
+    const selected = page.getByRole('option', { selected: true });
+    await expect(selected).toHaveCSS('outline-style', 'solid');
+    await expect(selected).toHaveCSS('outline-width', '2px');
     const option = page.getByRole('option', { name: 'Level 2' });
     await expect(option).toHaveCSS('min-height', '48px');
-    await option.click();
+    await floor.press('ArrowUp');
+    await expect(option).toHaveCSS('outline-style', 'solid');
+    await floor.press('Enter');
     await page
         .getByRole('dialog')
         .getByRole('button', { name: 'Save changes' })
@@ -74,14 +200,58 @@ test('touch sizing reaches the dialog and the floor dropdown', async ({
     await expect(page.getByRole('combobox')).toHaveText('Level 2');
 });
 
+test('hovering the gap from a collapsed link keeps the tooltip open', async ({
+    page,
+}) => {
+    await page.clock.install();
+    await page.goto('/#navigation');
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await expect(
+        page.getByRole('button', { name: 'Expand sidebar' }),
+    ).toBeVisible();
+    const rooms = page
+        .getByRole('navigation', { name: 'North Tower' })
+        .getByRole('link', { name: 'Rooms' });
+    await rooms.hover();
+    const tooltip = page.locator('.tooltip-panel');
+    await expect(tooltip).toHaveText('Rooms');
+    const box = await tooltip.boundingBox();
+    ok(box);
+    await page.clock.pauseAt(new Date(Date.now() + 60000));
+    await page.mouse.move(box.x - 3, box.y + 4);
+    await page.clock.runFor(200);
+    await expect(tooltip).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.clock.runFor(200);
+    await expect(tooltip).toBeHidden();
+});
+
 test('sidebar and breadcrumbs change pages while tabs stay in the room', async ({
+    browserName,
     page,
 }) => {
     await page.goto('/#navigation');
     const sidebar = page.getByRole('navigation', { name: 'North Tower' });
     const rooms = sidebar.getByRole('link', { name: 'Rooms' });
     await expect(rooms).toHaveAttribute('aria-current', 'location');
-    await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await sidebar
+        .getByRole('button', { name: 'Collapse sidebar' })
+        .press('Enter');
+    await expect(
+        sidebar.getByRole('button', { name: 'Expand sidebar' }),
+    ).toBeVisible();
+    await sidebar.getByRole('link', { name: 'Overview' }).focus();
+    // WebKit on macOS uses Option+Tab to include links.
+    await page.keyboard.press(
+        browserName === 'webkit' && process.platform === 'darwin'
+            ? 'Alt+Tab'
+            : 'Tab',
+    );
+    await expect(rooms).toBeFocused();
+    const tooltip = page.locator('.tooltip-panel');
+    await expect(tooltip).toHaveText('Rooms');
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toBeHidden();
     await rooms.click();
     await expect(rooms).toHaveAttribute('aria-current', 'page');
     await page.getByRole('link', { name: /Acacia/ }).click();
@@ -125,6 +295,11 @@ test('mobile navigation closes on Escape and links to the sample booking', async
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await page.getByRole('link', { name: /Banksia/ }).click();
     await page.getByRole('button', { name: 'Cancel booking' }).click();
+    await expect(
+        page
+            .getByRole('dialog')
+            .getByRole('button', { name: 'Cancel booking' }),
+    ).toHaveClass(/danger/);
     await page.goBack();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Banksia/ })).toBeVisible();
@@ -188,6 +363,7 @@ test('room sorting uses all rows and persists across page sizes and mobile layou
 });
 
 test('selection spans pages, exports only matches and clears on a filter change', async ({
+    browserName,
     page,
 }) => {
     await page.goto('/#tables');
@@ -197,6 +373,7 @@ test('selection spans pages, exports only matches and clears on a filter change'
     const selected = page.locator('.selection output');
     await page.getByRole('checkbox', { name: 'Select Acacia' }).check();
     await expect(select_page).toHaveJSProperty('indeterminate', true);
+    await expect(select_page).toHaveScreenshot([browserName, 'mixed.png']);
     await select_page.check();
     await expect(selected).toHaveText('5 selected');
     await page.getByRole('button', { name: 'Next page' }).click();
@@ -284,9 +461,30 @@ test('dialog and drawer share saved changes and protect unfinished edits', async
     const editor = page.getByRole('dialog', { name: 'Room settings' });
     const name = editor.getByLabel('Room name');
     const discard = page.getByRole('dialog', { name: 'Discard changes?' });
-    await drawer.click();
+    // Edit on insertion, before Playwright can wait for a later frame.
+    const initial = await drawer.evaluate((button) => {
+        button.focus();
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        return new Promise<string>((resolve) => {
+            const observer = new MutationObserver(edit);
+            function edit() {
+                const field = document.querySelector<HTMLInputElement>(
+                    '[role="dialog"] #room-name',
+                );
+                if (!field) return;
+                observer.disconnect();
+                const value = field.value;
+                field.value = 'Waratah';
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+                resolve(value);
+            }
+            observer.observe(document.body, { childList: true, subtree: true });
+            edit();
+        });
+    });
+    expect(initial).toBe('Banksia');
     await expect(name).toBeFocused();
-    await name.fill('Waratah');
+    await expect(name).toHaveValue('Waratah');
     await editor.getByRole('combobox').click();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -304,7 +502,7 @@ test('dialog and drawer share saved changes and protect unfinished edits', async
     await expect(page.getByRole('heading', { name: 'Waratah' })).toBeVisible();
 
     const open = page.getByRole('button', { name: 'Open dialog' });
-    await open.click();
+    await open.press('Enter');
     await expect(name).toHaveValue('Waratah');
     await name.fill('Cedar');
     await page.mouse.click(12, 12);
@@ -721,7 +919,14 @@ test('the chart shows exact values with the keyboard and keeps hidden series in 
     await page.keyboard.press('Escape');
     await expect(tooltip).toBeHidden();
     const booked = page.getByRole('button', { name: 'Booked', exact: true });
+    const booked_line = page.locator('polyline[data-series="booked"]');
+    const occupied_line = page.locator('polyline[data-series="occupied"]');
+    await expect(booked_line).toBeVisible();
+    const points = await occupied_line.getAttribute('points');
+    ok(points);
     await booked.click();
+    await expect(booked_line).toBeHidden();
+    await expect(occupied_line).toHaveAttribute('points', points);
     await expect(booked).toHaveAttribute('aria-pressed', 'false');
     await expect(
         page.getByRole('button', { name: 'Occupied', exact: true }),
@@ -1449,6 +1654,7 @@ test('a failed command restores the confirmed value and retries only that device
 }) => {
     await page.clock.install();
     await page.goto('/#room-controls');
+    await expect(page.getByRole('slider', { name: 'Volume' })).toBeVisible();
     await page.clock.pauseAt(new Date(Date.now() + 60000));
     const volume = page.getByRole('slider', { name: 'Volume' });
     const pending = page.getByRole('progressbar', { name: 'Updating Audio' });
@@ -1486,6 +1692,7 @@ test('a failed power change closes the disabled input menu', async ({
     await page.goto('/#room-controls');
     const power = page.getByRole('switch', { name: 'Display power' });
     const source = page.getByRole('combobox', { name: 'Input source' });
+    await expect(power).toBeChecked();
     await page.clock.pauseAt(new Date(Date.now() + 60000));
     await power.uncheck();
     await page.clock.runFor(900);
@@ -1533,6 +1740,24 @@ test('a walk-up booking updates signage and stops before the next reservation', 
     await button('End now').click();
     await button('Signage').click();
     await expect(room).toContainText('Available');
+});
+
+test('kiosk controls keep the selected device state across screens', async ({
+    page,
+}) => {
+    await page.goto('/#kiosks');
+    const controls = page.getByRole('button', {
+        name: 'Controls',
+        exact: true,
+    });
+    await controls.click();
+    const power = page.getByRole('switch', { name: 'Display power' });
+    await expect(power).toBeChecked();
+    await power.uncheck();
+    await page.getByRole('button', { name: 'Room panel', exact: true }).click();
+    await expect(power).toBeHidden();
+    await controls.click();
+    await expect(power).not.toBeChecked();
 });
 
 test('visitor kiosk clears a visit on timeout, completion and screen changes', async ({
@@ -1831,6 +2056,7 @@ test('accessibility preview respects system motion and fits 200% text on a narro
     const motion = page.getByRole('switch', { name: 'Reduce motion' });
     await expect(motion).toBeChecked();
     await expect(motion).toBeDisabled();
+    await expect(motion).toHaveCSS('transition-duration', '0s');
     await page.getByRole('button', { name: 'Touch', exact: true }).click();
     await page.getByRole('button', { name: '200%' }).click();
     await expect(page.getByRole('textbox')).toHaveCSS('font-size', '32px');
@@ -1992,6 +2218,12 @@ test('microcopy keeps field hints and action names accessible as the wording cha
     await expect(
         preview.getByRole('textbox', { name: 'Event name' }),
     ).toHaveAccessibleDescription('Visible to all guests.');
+    const title = preview.getByRole('textbox', { name: 'Event name' });
+    await title.fill('Test title');
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(
+        preview.getByRole('textbox', { name: 'Meeting title' }),
+    ).toHaveValue('Design review');
     await page.getByRole('tab', { name: 'Errors' }).click();
     const action = page.getByRole('textbox', { name: 'Action label' });
     await expect(action).toHaveValue('Retry');
@@ -2710,7 +2942,89 @@ test('bulk column matching requires unique sources and preserves edits on mobile
     ).toBeEnabled();
 });
 
-test('a malformed room file preserves the preview and the room export round-trips', async ({
+test('an error report preserves all five fields and ignores its own issue text on re-import', async ({
+    page,
+}) => {
+    await page.goto('/#imports');
+    const picker = page.getByLabel('Room file');
+    const values = [
+        '-' + 'x'.repeat(40),
+        "'" + 'b'.repeat(119),
+        '=1',
+        '+4',
+        '@Busy',
+    ];
+    const header = 'Room,Building,Floor,Seats,Status,Room (PlaceOS escaped)';
+    // A near-limit input still fits after the report adds 100 issue descriptions.
+    const row = Array(5).fill('界'.repeat(66)).join(',') + ',extra';
+    const input = [
+        header,
+        values.join(',') + ',extra',
+        ...Array(99).fill(row),
+    ].join('\n');
+    const upload = (name: string, buffer: Buffer) =>
+        picker.setInputFiles({ name, mimeType: 'text/csv', buffer });
+    await upload('rooms.csv', Buffer.from(input));
+    const cells = page.locator(
+        'tbody tr:first-child td:not(.validation):not(:last-child) span:last-child',
+    );
+    await expect(cells).toHaveText(values);
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download errors' }).click();
+    const csv = await readFile(await (await download).path());
+    expect(csv.toString().split('\n')[1].split(',').slice(1, 6)).toEqual(
+        values.map((value) => "'" + value),
+    );
+    expect(csv.length).toBeGreaterThan(100 * 1024);
+    await upload(
+        'oversize.csv',
+        Buffer.from(input.replaceAll('界'.repeat(66), '界'.repeat(70))),
+    );
+    await expect(page.getByRole('alert')).toContainText('up to 100 KB');
+    await upload('report.csv', csv);
+    await expect(page.getByText('report.csv', { exact: false })).toBeVisible();
+    await expect(cells).toHaveText(values);
+    const oversized = Buffer.from(
+        csv.toString().replaceAll('界'.repeat(66), '界'.repeat(69)),
+    );
+    expect(oversized.length).toBeLessThan(100 * 1024 + 20000);
+    await upload('large-report.csv', oversized);
+    await expect(page.getByRole('alert')).toContainText('up to 100 KB');
+});
+
+test('imported room names keep literal prefixes through a spreadsheet-safe export', async ({
+    page,
+}) => {
+    await page.goto('/#imports');
+    const picker = page.getByLabel('Room file');
+    const upload = (buffer: Buffer) =>
+        picker.setInputFiles({
+            name: 'rooms.csv',
+            mimeType: 'text/csv',
+            buffer,
+        });
+    const names = ['-North Studio', "'-North Studio", '+Suite'];
+    await upload(
+        Buffer.from(
+            [
+                'Room,Building,Floor,Seats,Status',
+                ...names.map((name) => name + ',North Tower,1,4,Available'),
+            ].join('\n'),
+        ),
+    );
+    await page.getByRole('button', { name: 'Import 3 rooms' }).click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download imported rooms' }).click();
+    const csv = await readFile(await (await download).path());
+    expect(csv.toString()).toContain("\n'-North Studio,");
+    await upload(csv);
+    await expect(page.getByRole('status')).toContainText('3 ready');
+    await expect(page.locator('tbody td.name span:last-child')).toHaveText(
+        names,
+    );
+});
+
+test('a malformed room file preserves the preview and the room template round-trips', async ({
     page,
 }) => {
     await page.goto('/#imports');
@@ -2824,6 +3138,7 @@ test('permanent deletion names the search, focuses the safe choice and cannot be
     const button = (name: string) =>
         page.getByRole('button', { name, exact: true });
     await button('Touch').click();
+    await expect(button('Delete Focus rooms')).toBeVisible();
     await page.clock.pauseAt(new Date(Date.now() + 60000));
     await button('Delete Focus rooms').click();
     await page.clock.runFor(32);

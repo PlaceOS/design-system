@@ -1,120 +1,48 @@
 import {
     afterEveryRender,
-    afterNextRender,
     ChangeDetectionStrategy,
     Component,
     ElementRef,
-    inject,
-    Injector,
+    input,
+    viewChild,
 } from '@angular/core';
-import { TooltipDirective } from './tooltip.directive';
 import { ICON_SUBSET } from './icon-subset';
 
-/** Controls whose name can come from an icon inside them */
-const CONTROL = 'button, a, [role="button"], [role="tab"], [role="option"]';
-
-/** Text of an element, leaving out the names of any icons inside it */
-function textWithoutIcons(element: HTMLElement) {
-    const copy = element.cloneNode(true) as HTMLElement;
-    for (const icon of copy.querySelectorAll('icon, app-icon')) icon.remove();
-    return copy.textContent.trim();
-}
-
+/** Icons are decorative. Give the parent control an accessible name. */
 @Component({
     selector: 'app-icon,icon',
+    host: { 'aria-hidden': 'true' },
     template: `
         <div>
-            <i class="material-symbols-rounded"><ng-content /></i>
+            <i
+                #glyph
+                class="material-symbols-rounded"
+                [attr.data-full]="fullFont(name()) ? '' : null"
+                >{{ name() }}<ng-content
+            /></i>
         </div>
     `,
-    styles: [
-        `
-            i {
-                font-size: 1em;
-            }
-        `,
-    ],
+    styles: 'i { font-size: 1em; }',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconComponent {
-    private readonly _element = inject<ElementRef<HTMLElement>>(ElementRef);
-    private readonly _tooltip = inject(TooltipDirective, { optional: true });
-    private readonly _injector = inject(Injector);
+    public readonly name = input<string>();
+    private readonly _glyph =
+        viewChild.required<ElementRef<HTMLElement>>('glyph');
+
+    protected fullFont(name?: string) {
+        return !!name && !ICON_SUBSET.has(name);
+    }
 
     constructor() {
-        afterNextRender(() => this._labelControl());
-        afterEveryRender(() => this._useFullFont());
-    }
-
-    /**
-     * The default icon font is a subset. Projected names are only known
-     * after render, so check the rendered name and use the full font for
-     * names that are not in the subset.
-     */
-    private _useFullFont() {
-        const glyph = this._element.nativeElement.querySelector('i');
-        if (!glyph?.classList.contains('material-symbols-rounded')) return;
-        const full = !ICON_SUBSET.has(glyph.textContent.trim());
-        if (glyph.hasAttribute('data-full') !== full) {
-            glyph.toggleAttribute('data-full', full);
-        }
-    }
-
-    /**
-     * Icon fonts render names like "more_vert", which screen readers read
-     * aloud. Inside a button or link, hide the icon when the control has its
-     * own text or label. For icon-only controls with a tooltip, use the
-     * tooltip as the control's label. Outside a control, an icon with its
-     * own tooltip (e.g. an info icon) becomes an image named by the tooltip.
-     * Other icons outside a control are decorative, so they are hidden.
-     */
-    private _labelControl() {
-        const host = this._element.nativeElement;
-        const control = host.parentElement?.closest<HTMLElement>(CONTROL);
-        if (!control) {
-            if (host.classList.contains('tooltip-trigger')) {
-                this._labelFromTooltip(host);
-            } else {
-                host.setAttribute('aria-hidden', 'true');
-            }
-            return;
-        }
-        const has_text = !!textWithoutIcons(control);
-        if (control.hasAttribute('aria-label') || has_text) {
-            host.setAttribute('aria-hidden', 'true');
-            return;
-        }
-        // The tooltip must be on the control itself, not an outer element
-        if (control.classList.contains('tooltip-trigger')) {
-            this._labelFromTooltip(control);
-        }
-    }
-
-    /** Keep the label of the target the same as the tooltip text */
-    private _labelFromTooltip(target: HTMLElement) {
-        const tooltip = this._tooltip;
-        if (!tooltip) return;
-        const host = this._element.nativeElement;
-        // Tooltip text can change, e.g. "Enable" and "Disable"
-        afterEveryRender(
-            () => {
-                const label = `${tooltip.text() || ''}`.trim();
-                if (target.getAttribute('aria-label') === (label || null)) {
-                    return;
-                }
-                // Without tooltip text the icon name is the only label left
-                if (label) {
-                    target.setAttribute('aria-label', label);
-                    if (target === host) host.setAttribute('role', 'img');
-                    else host.setAttribute('aria-hidden', 'true');
-                } else {
-                    target.removeAttribute('aria-label');
-                    host.removeAttribute(
-                        target === host ? 'role' : 'aria-hidden',
-                    );
-                }
-            },
-            { injector: this._injector },
-        );
+        // Projected names can change independently of this component.
+        const check = afterEveryRender(() => {
+            if (this.name() !== undefined) return check.destroy();
+            const glyph = this._glyph().nativeElement;
+            glyph.toggleAttribute(
+                'data-full',
+                this.fullFont(glyph.textContent.trim()),
+            );
+        });
     }
 }

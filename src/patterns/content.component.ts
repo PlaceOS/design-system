@@ -138,6 +138,7 @@ export class ContentComponent {
     protected readonly example = computed(() => EXAMPLES[this.tab()]);
     protected readonly original = signal(false);
     protected readonly result = signal('');
+    protected readonly sample_title = signal('Design review');
     private readonly drafts = signal(EXAMPLES.map((item) => item.revision));
     protected readonly fields = form(this.drafts, (entries) => {
         applyEach(entries, (entry) => {
@@ -166,6 +167,7 @@ export class ContentComponent {
     }
 
     protected reset() {
+        this.sample_title.set('Design review');
         this.fields[this.tab()]().reset(this.example().revision);
         this.showOriginal(false);
     }

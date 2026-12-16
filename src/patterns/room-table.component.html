@@ -184,7 +184,7 @@
                     </td>
                     <th scope="row">
                         <div class="row">
-                            <app-icon class="room-icon">meeting_room</app-icon>
+                            <app-icon class="room-icon" name="meeting_room" />
                             <div>
                                 {{ room.name }}
                                 <span class="mobile description">
@@ -244,7 +244,7 @@
                             [cdkMenuTriggerFor]="actions"
                             [cdkMenuTriggerData]="{ room, trigger }"
                         >
-                            <app-icon>more_horiz</app-icon>
+                            <app-icon name="more_horiz" />
                         </button>
                     </td>
                 </tr>
@@ -374,7 +374,7 @@
             </p>
         </div>
         <div>
-            <h2 class="row"><app-icon>more_horiz</app-icon>Row menus</h2>
+            <h2 class="row"><app-icon name="more_horiz" />Row menus</h2>
             <p>
                 Each menu acts on one room, even when you select other rooms.
                 Hide actions that have no effect.

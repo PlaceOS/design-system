@@ -58,8 +58,8 @@ export class RoomEditorComponent implements OnDestroy {
     private readonly _dialog = inject(Dialog);
     private readonly _injector = inject(Injector);
     private _discard?: DialogRef<boolean>;
-    private readonly _editor =
-        viewChild.required<TemplateRef<unknown>>('editor');
+    private readonly _dialog_template =
+        viewChild.required<TemplateRef<unknown>>('dialog');
     public readonly inline = input(true);
     protected readonly modal = signal<DialogRef | null>(null);
     protected readonly equipment = ['display', 'camera', 'whiteboard'] as const;
@@ -96,7 +96,7 @@ export class RoomEditorComponent implements OnDestroy {
         if (this.modal()) return;
         const drawer = surface === 'drawer';
         this.message.set('');
-        const ref = this._dialog.open(this._editor(), {
+        const ref = this._dialog.open(this._dialog_template(), {
             ariaLabel: 'Room settings',
             ...(drawer
                 ? {

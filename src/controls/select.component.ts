@@ -39,10 +39,7 @@ let next_id = 0;
 /**
  * Drop-down list of `app-option`s.
  * Works with `ngModel`, `[formField]` and `[(value)]`.
- * Add `multiple` to select more than one value. The value is then an array.
- * Put a search input in an element with the `select-search` attribute. It
- * shows above the options and stays in view as they scroll. Put the text to
- * show when there are no options in an element with `select-empty`.
+ * Select one value. Use autocomplete for a search field.
  */
 @Component({
     selector: 'app-select',
@@ -70,26 +67,14 @@ let next_id = 0;
             (overlayOutsideClick)="onOutsideClick($event)"
             (detach)="close()"
         >
-            <!-- Takes the keys of the search input. The input has the focus -->
             <div
                 class="select-panel"
-                role="presentation"
-                (keydown)="onPanelKeydown($event)"
+                role="listbox"
+                [id]="panel_id"
+                [attr.aria-labelledby]="trigger.getAttribute('aria-labelledby')"
+                [attr.aria-label]="trigger.getAttribute('aria-label')"
             >
-                <ng-content select="[select-search]" />
-                <div
-                    role="listbox"
-                    [id]="panel_id"
-                    [attr.aria-multiselectable]="multiple()"
-                >
-                    <ng-content />
-                </div>
-                <!-- Always there while open, so screen readers announce it -->
-                <div class="select-empty" role="status">
-                    @if (!options().length) {
-                        <ng-content select="[select-empty]" />
-                    }
-                </div>
+                <ng-content />
             </div>
         </ng-template>
     `,
@@ -128,14 +113,13 @@ export class SelectComponent<T = unknown>
     private _onChange: (value: T) => void = () => undefined;
     private _onTouched: () => void = () => undefined;
 
+    protected readonly trigger = this._element.nativeElement;
     public readonly panel_id = `app-select-panel-${next_id++}`;
     public readonly positions = PANEL_POSITIONS;
     public readonly viewport_margin = VIEWPORT_MARGIN;
 
-    /** Selected value. An array of option values when `multiple` is set */
     public readonly value = model<T>();
     public readonly placeholder = input('');
-    public readonly multiple = input(false, { transform: booleanAttribute });
     public readonly disabled = input(false, { transform: booleanAttribute });
     /** Emitted when the user changes the value */
     public readonly selectionChange = output<SelectChange<T>>();
@@ -158,19 +142,13 @@ export class SelectComponent<T = unknown>
     );
 
     public readonly selected = computed(() =>
-        this.options().filter((option) => this.isSelected(option)),
+        this.options().find((option) => this.isSelected(option)),
     );
     public readonly empty = computed(() => {
-        const value: unknown = this.value();
-        return Array.isArray(value)
-            ? !value.length
-            : value === undefined || value === null || value === '';
+        const value = this.value();
+        return value == null || value === '';
     });
-    public readonly display = computed(() =>
-        this.selected()
-            .map((option) => option.getLabel())
-            .join(', '),
-    );
+    public readonly display = computed(() => this.selected()?.getLabel() ?? '');
 
     constructor() {
         afterRenderEffect(() => {
@@ -189,50 +167,22 @@ export class SelectComponent<T = unknown>
             host.setAttribute('aria-label', text);
             host.setAttribute('data-placeholder-label', '');
         });
-        // A search input in the panel has the focus, so it tells screen
-        // readers the active option. A search can remove the active option,
-        // so then there is none until the next arrow key.
+        // A change to the available options can remove the active one.
         afterRenderEffect(() => {
-            const options = this.options();
-            const active_id = this.active_id();
-            if (!this.opened()) return;
+            if (!this.active_id()) return;
             const active = this._key_manager?.activeItem;
-            if (active && !options.includes(active)) {
+            if (active && !this.options().includes(active))
                 this._key_manager.setActiveItem(-1);
-                return;
-            }
-            const doc = this._element.nativeElement.ownerDocument;
-            const input = doc
-                .getElementById(this.panel_id)
-                ?.parentElement?.querySelector('[select-search] input');
-            if (!input) return;
-            input.setAttribute('aria-controls', this.panel_id);
-            if (active_id)
-                input.setAttribute('aria-activedescendant', active_id);
-            else input.removeAttribute('aria-activedescendant');
         });
     }
 
     public isSelected(option: OptionComponent): boolean {
-        const value: unknown = this.value();
-        return this.multiple() && Array.isArray(value)
-            ? value.includes(option.value())
-            : option.value() === value;
+        return option.value() === this.value();
     }
 
     public pick(option: OptionComponent) {
         if (this.is_disabled()) return;
         const option_value = option.value();
-        if (this.multiple()) {
-            const value: unknown = this.value();
-            const list: unknown[] = Array.isArray(value) ? value : [];
-            const next = list.includes(option_value)
-                ? list.filter((item) => item !== option_value)
-                : [...list, option_value];
-            this._setValue(next as T);
-            this._key_manager?.setActiveItem(option);
-            return;
-        }
         this._setValue(option_value as T);
         this.close();
     }
@@ -257,19 +207,14 @@ export class SelectComponent<T = unknown>
         // Options are in the DOM once the overlay renders
         requestAnimationFrame(() => {
             // The panel can close before this frame
-            const first = this.selected()[0];
-            if (first) this._key_manager?.setActiveItem(first);
+            const selected = this.selected();
+            if (selected) this._key_manager?.setActiveItem(selected);
             else this._key_manager?.setFirstItemActive();
         });
     }
 
     public close() {
         if (!this.opened()) return;
-        // Focus in the panel, e.g. on its search input, goes back to the
-        // select. A click elsewhere has already moved focus out of it.
-        const doc = this._element.nativeElement.ownerDocument;
-        const panel = doc.getElementById(this.panel_id)?.parentElement;
-        const refocus = !!panel?.contains(doc.activeElement);
         this.opened.set(false);
         this.active_id.set(null);
         // Clear the active option's highlight before the manager goes
@@ -279,7 +224,6 @@ export class SelectComponent<T = unknown>
         // The user has been to the select, so its errors may show
         this._onTouched();
         this.openedChange.emit(false);
-        if (refocus) this.focus();
     }
 
     public toggle() {
@@ -320,31 +264,11 @@ export class SelectComponent<T = unknown>
             this.close();
         } else if (key === 'Enter' || (key === ' ' && !this._typing())) {
             event.preventDefault();
-            // A search can remove the active option. Pick only a shown one.
             const active = this._key_manager?.activeItem;
             if (active && this.options().includes(active)) active.pickOption();
         } else {
             this._key_manager?.onKeydown(event);
         }
-    }
-
-    /**
-     * Keys from the panel, such as from its search input. The arrow keys,
-     * Enter, Escape and Tab work on the options as from the select. Other
-     * keys stay in the input, so they do not start a typeahead.
-     */
-    public onPanelKeydown(keyboard_event: Event) {
-        const event = keyboard_event as KeyboardEvent;
-        event.stopPropagation();
-        // Enter during IME composition confirms the text, not an option
-        if (event.isComposing) return;
-        if (
-            !['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(
-                event.key,
-            )
-        )
-            return;
-        this.onKeydown(event);
     }
 
     public writeValue(value: T) {

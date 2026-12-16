@@ -9,6 +9,93 @@ Standard and Touch. Open the dialog and check the same controls in dark mode.
 The editor keeps the last save in memory until you leave the example.
 Reload the page to clear all changes.
 
+## Typography
+
+Open [Typography](http://localhost:4300/#typography). Use the complete font
+token to keep the size, weight and line height together. For example, set
+`font: var(--font-heading)` for a page heading. Use `--font-section` for
+sections, `--font-body` for text, `--font-label` for labels, `--font-caption`
+for hints and `--font-code` for code.
+
+## Spacing and sizing
+
+Open [Spacing and sizing](http://localhost:4300/#sizing) and select a size.
+Compact uses 32 px controls for dense tables. Standard uses 40 px controls
+for forms. Touch uses 48 px controls for shared screens. Use multiples of
+`--space` (4 px) to separate controls.
+
+## Elevation and motion
+
+Open [Elevation and motion](http://localhost:4300/#elevation). Use inset for
+form values and flat for content. Use raised for buttons and action menu
+triggers. The solid shadow is 2 px at rest and 3 px on hover. Select
+**Actions** to see a floating menu. Select **Open dialog** to see an
+elevated surface. Respect the system setting for reduced motion.
+
+## Icons
+
+Open [Icons](http://localhost:4300/#icons). Search for **wifi off** and
+select the result. The gallery lists the PlaceOS subset. Import
+`IconComponent` in the host component and load
+[material-symbols.css](src/controls/material-symbols.css) with its two font
+files. Put the accessible name on the control. The icon is decorative.
+
+```html
+<button btn class="square" type="button" aria-label="Edit room">
+    <app-icon name="edit" />
+</button>
+```
+
+Use `[name]="item.icon"` for a name that can change. A name outside the
+subset loads the full font. The generator reads icon text,
+literal `name` attributes and `icon` properties. For a name that comes only
+from a lookup or function, add the name to `names` in the generator. Run
+`python3 config/icon-subset.py` from the repository root with
+`fonttools` and `brotli` installed. Commit the generated font and
+[src/controls/icon-subset.ts](src/controls/icon-subset.ts) together.
+
+## Buttons
+
+Open [Buttons](http://localhost:4300/#buttons) and press an enabled button
+to see the result. First [load the tokens](#use-the-tokens-in-another-app)
+and add `placeos-ui` to the body. Load [controls.css](src/controls/controls.css)
+after the tokens. Use a native button with the `btn` attribute.
+
+```html
+<button btn type="submit" class="primary">Save changes</button>
+<button btn type="button">Cancel</button>
+<button btn type="button" class="quiet">View details</button>
+<button btn type="button" class="quiet destructive">Delete room</button>
+<button btn type="button" class="danger">Delete room</button>
+```
+
+Use the quiet destructive button to open the confirmation. Use the red
+danger button to confirm deletion.
+
+## Form controls
+
+Open [Form controls](http://localhost:4300/#fields). Clear **Room name**
+and select **Save changes**. A field shows its error when it is invalid
+and touched. On a failed submit, call `fields().markAsTouched()` before
+you focus the first invalid field. For an Angular signal form, import
+`FormField` and `FormFieldComponent` in the host component. Bind the
+required `name` field as in the [room editor](src/patterns/room-editor.component.ts).
+
+```html
+<label class="field-label" for="room-name">
+    Room name <span aria-hidden="true">*</span>
+</label>
+<app-form-field>
+    <input id="room-name" [formField]="fields.name" />
+    <div error>Enter a room name.</div>
+</app-form-field>
+```
+
+Use `app-select` for a single value. For a search field with suggestions, use
+`app-autocomplete`. Use a switch for an immediate change and a checkbox for a value that
+requires a save. Use a recessed dropdown for a value and a raised
+trigger for an action menu.
+
 ## Accessibility and inclusive design
 
 Open [Accessibility and inclusive design](http://localhost:4300/#accessibility).
@@ -254,6 +341,17 @@ names have a limit of 40 characters. Other rows cannot use an imported room
 name, even if they come first in the file. For the remaining names, the
 first valid row in file order reserves the name.
 Name checks ignore case and spaces at the start and end.
+
+For spreadsheet use, the export adds an apostrophe to values that start
+with `=`, `+`, `-`, `@` or an apostrophe. It marks each affected column,
+for example `Room (PlaceOS escaped)`. Keep the column names and order
+when you import an export again. The importer removes the added apostrophes.
+For an error report, it also removes the generated row and issue columns.
+The 100 KB limit applies to the decoded room data in these reports. The
+file can include up to 20,000 additional bytes for report text and CSV formatting.
+
+Older files have no marker. If you know an older export added an apostrophe,
+remove that one apostrophe in the row editor. Keep literal apostrophes.
 
 ## People and permissions
 
@@ -651,7 +749,18 @@ the same when you change the reporting period.
   draft. **Save layout** requires at least one widget. The saved layout stays
   in memory until you leave the example.
 
-Use an `ng-template` with `appWidget` inside `app-dashboard` for each widget.
+Add `DashboardComponent` and `WidgetDirective` from
+[dashboard.component.ts](src/patterns/dashboard.component.ts) to the host
+component's `imports` array. Use one template for each widget.
+
+```html
+<app-dashboard>
+    <ng-template appWidget="Room status" [columns]="2">
+        <p>Two rooms are available.</p>
+    </ng-template>
+</app-dashboard>
+```
+
 Give it a unique name. Set `columns` for its initial width. Set `optional` to
 `true` to put it in the add menu on first use. Keep each widget usable at its
 narrowest width.
@@ -766,11 +875,30 @@ a clear meaning in text. For example, use this markup with your icon component.
     <app-icon class="alert-icon">warning</app-icon>
     <span class="alert-message">One room is offline.</span>
 </div>
-<div class="toast success">
-    <app-icon class="toast-icon">done</app-icon>
-    <span class="toast-message">Changes to Banksia were saved.</span>
-    <button type="button">Dismiss</button>
+<div class="toast-overlay">
+    <div class="toast-stack">
+        <div class="toast success">
+            <app-icon class="toast-icon">done</app-icon>
+            <span class="toast-message">Changes to Banksia were saved.</span>
+            <button type="button">Dismiss</button>
+        </div>
+    </div>
 </div>
+```
+
+Put `.toast-stack` in a bottom-centred overlay. The reference uses
+[CDK Overlay](src/controls/toast-outlet.component.ts). For a plain HTML
+host, put the overlay directly inside the `placeos-ui` body and add this
+rule to the host stylesheet. The message styles let the toast receive clicks.
+
+```css
+.toast-overlay {
+    position: fixed;
+    inset: auto 0 0;
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+}
 ```
 
 Connect **Dismiss** to the app's notification handler. Announce new messages
@@ -817,9 +945,14 @@ Use `data-density="compact"` for 32 px controls, `standard` for 40 px or
 - Use the [PlaceOS controls](src/controls) and
   [IconComponent](src/controls/icon.component.ts) for working examples.
   Keep actions local to the example.
-- Add a page to `PAGES` in [reference.component.ts](src/reference/reference.component.ts)
-  and a matching case in [reference.component.html](src/reference/reference.component.html).
-  Use the page ID as the URL fragment.
+- Add a page to `PAGES` in [reference.component.ts](src/reference/reference.component.ts).
+  Use the page ID as the URL fragment. Choose one of these methods.
+  - For a standalone example, add a `load` function to the page entry.
+    See `uploads`. Use `inputs` for fixed values as in `dashboards`.
+  - For a page with event bindings or custom markup, omit `load`. Import
+    the component in the file and add it to the component's `imports`
+    array. Add a matching case in [reference.component.html](src/reference/reference.component.html).
+    See `search`.
 - Check keyboard focus, reduced motion, both themes and all three sizes.
 
 ## Check the reference
@@ -827,11 +960,26 @@ Use `data-density="compact"` for 32 px controls, `standard` for 40 px or
 Run `bun run lint` and `bun run build`. The build writes the
 static site to `dist/design-system/browser`.
 
-Run `bunx playwright install chromium` once. Then run
-`bun run test`. The tests start a separate server on port 4311.
+Run `bunx playwright install chromium webkit` once. Run `bun run test`
+for Chromium. Run `bun run test --browser=webkit --grep "colour overrides|cancel restores|selection spans"`
+to check the logo and control images in WebKit. The tests start a separate
+server on port 4311.
 
 ## Publish the reference
 
-Vercel builds the static site from this private repository. A push to `main`
-updates the public site. Open a pull request to check a preview first.
+This [repository](https://github.com/PlaceOS/design-system) is public.
 Use sample data only. Keep credentials and customer data out of examples.
+
+You need production deployment access to the `design-system` project
+in the PlaceOS team on Vercel. After the checks pass, push the approved
+commit to `main`. Use a clean checkout of that commit. Sign in to the
+Vercel CLI. From the repository root, link the existing project and
+publish with the settings in [vercel.json](vercel.json).
+
+```sh
+bunx vercel link --scope placeos --project design-system
+bunx vercel --prod --scope placeos
+```
+
+Check the commit ID on the production deployment and open the
+[public reference](https://placeos-design-system.vercel.app/).

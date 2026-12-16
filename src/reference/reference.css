@@ -486,8 +486,14 @@ h2 + .sheet,
     color: var(--muted);
     opacity: 1;
 }
+.icon-usage {
+    margin-top: 12px;
+}
 .icon-grid {
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(146px, (100% - 6px) / 2), 1fr)
+    );
     gap: 6px;
     padding: 14px;
 }

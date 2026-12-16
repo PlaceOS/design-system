@@ -107,6 +107,7 @@ export class NavigationComponent implements OnChanges, OnDestroy {
                 '. This booking only affects the example.',
             action: booked ? 'Cancel booking' : 'Confirm booking',
             cancel: booked ? 'Keep booking' : 'Cancel',
+            danger: booked,
         });
         this._confirmation.closed.subscribe((confirmed) => {
             this._confirmation = undefined;

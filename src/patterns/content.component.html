@@ -83,9 +83,13 @@
                                 <app-form-field>
                                     <input
                                         id="sample-title"
-                                        value="Design review"
+                                        #title
+                                        [value]="sample_title()"
                                         maxlength="80"
-                                        (input)="result.set('')"
+                                        (input)="
+                                            sample_title.set(title.value);
+                                            result.set('')
+                                        "
                                     />
                                     <div hint>{{ copy.message }}</div>
                                 </app-form-field>

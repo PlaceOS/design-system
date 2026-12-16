@@ -1,6 +1,7 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
+import { NgComponentOutlet } from '@angular/common';
 import {
     afterNextRender,
     Component,
@@ -9,55 +10,32 @@ import {
     ElementRef,
     inject,
     Injector,
+    resource,
     signal,
     TemplateRef,
+    type Type,
     viewChild,
 } from '@angular/core';
 import { ToastOutletComponent } from '../controls/toast-outlet.component';
 import { ICON_SUBSET } from '../controls/icon-subset';
 import { IconComponent } from '../controls/icon.component';
 import { AccessibilityComponent } from '../patterns/accessibility.component';
-import { ActivityComponent } from '../patterns/activity.component';
-import { ApprovalsComponent } from '../patterns/approvals.component';
-import { BackgroundJobsComponent } from '../patterns/background-jobs.component';
-import { BulkImportComponent } from '../patterns/bulk-import.component';
-import { CollaborationComponent } from '../patterns/collaboration.component';
 import {
     CommandPaletteComponent,
     Destination,
     ROOM_LINKS,
     SearchItem,
 } from '../patterns/command-palette.component';
-import { ConnectivityComponent } from '../patterns/connectivity.component';
-import { ContentComponent } from '../patterns/content.component';
-import { DataVisualisationComponent } from '../patterns/data-visualisation.component';
-import { DateTimeComponent } from '../patterns/date-time.component';
 import { DiscoveryComponent } from '../patterns/discovery.component';
 import { downloadFile } from '../patterns/download';
-import { EmptyStatesComponent } from '../patterns/empty-states.component';
-import { FeedbackComponent } from '../patterns/feedback.component';
-import { KiosksComponent } from '../patterns/kiosks.component';
-import { LocalisationComponent } from '../patterns/localisation.component';
-import { LocationsComponent } from '../patterns/locations.component';
 import messages from '../controls/messages.css' with { loader: 'text' };
-import { MobileComponent } from '../patterns/mobile.component';
 import { NavigationComponent } from '../patterns/navigation.component';
-import { NotificationsComponent } from '../patterns/notifications.component';
-import { OnboardingComponent } from '../patterns/onboarding.component';
 import { OverlaysComponent } from '../patterns/overlays.component';
 import { Overrides, PaletteComponent } from '../foundations/palette.component';
-import { PeopleComponent } from '../patterns/people.component';
-import { RecoveryComponent } from '../patterns/recovery.component';
-import { RoomControlsComponent } from '../patterns/room-controls.component';
 import { RoomEditorComponent } from '../patterns/room-editor.component';
 import { RoomExports } from '../patterns/room-exports.service';
 import { RoomTableComponent } from '../patterns/room-table.component';
-import { SavedViewsComponent } from '../patterns/saved-views.component';
-import { SchedulingComponent } from '../patterns/scheduling.component';
-import { SettingsComponent } from '../patterns/settings.component';
 import tokens from '../../tokens/tokens.css' with { loader: 'text' };
-import { UploadsComponent } from '../patterns/uploads.component';
-import { WorkflowsComponent } from '../patterns/workflows.component';
 
 function colourRule(selector: string, values: Overrides) {
     const declarations = Object.entries(values).map(
@@ -90,12 +68,20 @@ const PAGES = [
     },
     {
         id: 'localisation',
+        load: () =>
+            import('../patterns/localisation.component').then(
+                (m) => m.LocalisationComponent,
+            ),
         title: 'Internationalisation and localisation',
         icon: 'translate',
         intro: 'Compare a booking in two languages. Change the regional format or time zone without changing the booking.',
     },
     {
         id: 'content',
+        load: () =>
+            import('../patterns/content.component').then(
+                (m) => m.ContentComponent,
+            ),
         title: 'Content design and microcopy',
         icon: 'edit_note',
         intro: 'Use clear, calm language. Tell people what happened, what they can do and what will change.',
@@ -122,7 +108,7 @@ const PAGES = [
         id: 'icons',
         title: 'Icons',
         icon: 'extension',
-        intro: 'Material Symbols Rounded at weight 400. Select an icon to inspect its name.',
+        intro: 'Search the PlaceOS subset of Material Symbols Rounded. Select an icon to inspect its name.',
     },
     {
         id: 'buttons',
@@ -139,66 +125,110 @@ const PAGES = [
     },
     {
         id: 'onboarding',
+        load: () =>
+            import('../patterns/onboarding.component').then(
+                (m) => m.OnboardingComponent,
+            ),
         title: 'Onboarding and contextual help',
         icon: 'explore',
         intro: 'Try a first visit to North Tower. Follow the setup guide or explore on your own. All bookings are simulated.',
     },
     {
         id: 'workflows',
+        load: () =>
+            import('../patterns/workflows.component').then(
+                (m) => m.WorkflowsComponent,
+            ),
         title: 'Form workflows',
         icon: 'playlist_add',
         intro: 'Build a meeting request in three steps. Try a service, edit your answers and submit the example locally.',
     },
     {
         id: 'uploads',
+        load: () =>
+            import('../patterns/uploads.component').then(
+                (m) => m.UploadsComponent,
+            ),
         title: 'File uploads',
         icon: 'cloud_upload',
         intro: 'Attach files to a sample meeting. Uploads are simulated and files stay in your browser.',
     },
     {
         id: 'imports',
+        load: () =>
+            import('../patterns/bulk-import.component').then(
+                (m) => m.BulkImportComponent,
+            ),
         title: 'Bulk imports and data validation',
         icon: 'upload',
         intro: 'Match columns, correct sample rows and import the rooms that are ready. Files and changes stay on this page.',
     },
     {
         id: 'people',
+        load: () =>
+            import('../patterns/people.component').then(
+                (m) => m.PeopleComponent,
+            ),
         title: 'People and permissions',
         icon: 'group',
         intro: 'Invite people and manage access to North Tower. This example sends no email and changes no real permissions.',
     },
     {
         id: 'approvals',
+        load: () =>
+            import('../patterns/approvals.component').then(
+                (m) => m.ApprovalsComponent,
+            ),
         title: 'Approval workflows and delegation',
         icon: 'rule',
         intro: 'Review a room booking, ask for changes or delegate the decision. Switch profiles to try each step without making a real booking.',
     },
     {
         id: 'activity',
+        load: () =>
+            import('../patterns/activity.component').then(
+                (m) => m.ActivityComponent,
+            ),
         title: 'Activity and audit history',
         icon: 'history',
         intro: 'Review sample changes to North Tower. Open an event to see which fields changed and who made the change.',
     },
     {
         id: 'notifications',
+        load: () =>
+            import('../patterns/notifications.component').then(
+                (m) => m.NotificationsComponent,
+            ),
         title: 'Notifications and inbox',
         icon: 'notifications_active',
         intro: 'Check the bell for unread alerts or open a message in the inbox. Replies and preferences stay in this example.',
     },
     {
         id: 'settings',
+        load: () =>
+            import('../patterns/settings.component').then(
+                (m) => m.SettingsComponent,
+            ),
         title: 'Settings and preferences',
         icon: 'settings',
         intro: 'Customise a room or change your own view. This example keeps your changes in the browser until you reload.',
     },
     {
         id: 'date-time',
+        load: () =>
+            import('../patterns/date-time.component').then(
+                (m) => m.DateTimeComponent,
+            ),
         title: 'Date and time',
         icon: 'today',
         intro: 'Choose a date or a range, then set the start and end times for a sample booking.',
     },
     {
         id: 'scheduling',
+        load: () =>
+            import('../patterns/scheduling.component').then(
+                (m) => m.SchedulingComponent,
+            ),
         title: 'Scheduling',
         icon: 'schedule',
         intro: 'Find a free room and check every date in a recurring booking. All bookings stay in this example.',
@@ -211,24 +241,40 @@ const PAGES = [
     },
     {
         id: 'locations',
+        load: () =>
+            import('../patterns/locations.component').then(
+                (m) => m.LocationsComponent,
+            ),
         title: 'Locations and spatial navigation',
         icon: 'travel_explore',
-        intro: 'Find a room or desk on a sample floor plan. Select a space to see its availability and the route from the lifts.',
+        intro: 'Find a room or desk on a sample floor plan. Select a space to see its availability. Select Show route for directions from the lifts.',
     },
     {
         id: 'room-controls',
+        load: () =>
+            import('../patterns/room-controls.component').then(
+                (m) => m.RoomControlsComponent,
+            ),
         title: 'Room and device controls',
         icon: 'tune',
         intro: 'Set a scene in Banksia or adjust one device at a time. All commands and device responses are simulated.',
     },
     {
         id: 'kiosks',
+        load: () =>
+            import('../patterns/kiosks.component').then(
+                (m) => m.KiosksComponent,
+            ),
         title: 'Touch panels and kiosk interfaces',
         icon: 'tablet',
         intro: 'Try four shared screens in North Tower. The sample clock stays at 10:15 am. All actions stay in this preview.',
     },
     {
         id: 'mobile',
+        load: () =>
+            import('../patterns/mobile.component').then(
+                (m) => m.MobileComponent,
+            ),
         title: 'Mobile app layouts and interactions',
         icon: 'smartphone',
         intro: 'Try a workday in North Tower. Explore spaces, book a room and manage your schedule. Changes stay in this preview.',
@@ -247,18 +293,31 @@ const PAGES = [
     },
     {
         id: 'views',
+        load: () =>
+            import('../patterns/saved-views.component').then(
+                (m) => m.SavedViewsComponent,
+            ),
         title: 'Saved views and personalisation',
         icon: 'bookmark',
         intro: 'Save a room search, choose the columns you need and share the view. Switch profiles to see what your teammate can use.',
     },
     {
         id: 'data-visualisation',
+        load: () =>
+            import('../patterns/data-visualisation.component').then(
+                (m) => m.DataVisualisationComponent,
+            ),
         title: 'Data visualisation',
         icon: 'monitoring',
         intro: 'Compare bookings with actual room use. Explore sample data in the charts or open the daily table.',
     },
     {
         id: 'dashboards',
+        inputs: { dashboard: true },
+        load: () =>
+            import('../patterns/data-visualisation.component').then(
+                (m) => m.DataVisualisationComponent,
+            ),
         title: 'Dashboards',
         icon: 'display_settings',
         intro: 'Customise a North Tower dashboard with sample room data. Add, resize and arrange widgets to suit your work.',
@@ -271,36 +330,60 @@ const PAGES = [
     },
     {
         id: 'feedback',
+        load: () =>
+            import('../patterns/feedback.component').then(
+                (m) => m.FeedbackComponent,
+            ),
         title: 'Feedback',
         icon: 'notifications_active',
         intro: 'Try a room request, then compare inline alerts, toasts and progress indicators. All requests are simulated.',
     },
     {
         id: 'recovery',
+        load: () =>
+            import('../patterns/recovery.component').then(
+                (m) => m.RecoveryComponent,
+            ),
         title: 'Undo and recovery',
         icon: 'restore_from_trash',
         intro: 'Delete a saved search, undo the change or restore it later. Only the sample searches on this page will change.',
     },
     {
         id: 'jobs',
+        load: () =>
+            import('../patterns/background-jobs.component').then(
+                (m) => m.BackgroundJobsComponent,
+            ),
         title: 'Long-running tasks and background jobs',
         icon: 'pending',
         intro: 'Export sample rooms and keep working on another page. Jobs run in this tab until you reload or close it.',
     },
     {
         id: 'empty-states',
+        load: () =>
+            import('../patterns/empty-states.component').then(
+                (m) => m.EmptyStatesComponent,
+            ),
         title: 'Empty states and progressive disclosure',
         icon: 'layers',
         intro: 'Explore why a visitor list is empty. Add a visitor to see how the form reveals extra options as you need them.',
     },
     {
         id: 'connectivity',
+        load: () =>
+            import('../patterns/connectivity.component').then(
+                (m) => m.ConnectivityComponent,
+            ),
         title: 'Offline and connectivity',
         icon: 'wifi_off',
         intro: 'Try a lost connection, stale readings or an interrupted command. The simulation runs in this page only.',
     },
     {
         id: 'collaboration',
+        load: () =>
+            import('../patterns/collaboration.component').then(
+                (m) => m.CollaborationComponent,
+            ),
         title: 'Real-time updates and concurrent editing',
         icon: 'group',
         intro: 'Edit a booking while a teammate makes changes. Try updating different fields, then change the same field.',
@@ -310,40 +393,16 @@ const PAGES = [
 @Component({
     selector: 'app-reference',
     imports: [
+        NgComponentOutlet,
         AccessibilityComponent,
-        LocalisationComponent,
-        ContentComponent,
         IconComponent,
         RoomEditorComponent,
         RoomTableComponent,
-        SavedViewsComponent,
         NavigationComponent,
-        OnboardingComponent,
-        LocationsComponent,
-        RoomControlsComponent,
-        KiosksComponent,
-        MobileComponent,
         CommandPaletteComponent,
         DiscoveryComponent,
-        DataVisualisationComponent,
-        DateTimeComponent,
-        SchedulingComponent,
         OverlaysComponent,
-        FeedbackComponent,
-        RecoveryComponent,
-        BackgroundJobsComponent,
         ToastOutletComponent,
-        EmptyStatesComponent,
-        ConnectivityComponent,
-        CollaborationComponent,
-        UploadsComponent,
-        BulkImportComponent,
-        PeopleComponent,
-        ActivityComponent,
-        ApprovalsComponent,
-        NotificationsComponent,
-        SettingsComponent,
-        WorkflowsComponent,
         PaletteComponent,
         CdkMenu,
         CdkMenuItem,
@@ -364,6 +423,18 @@ export class ReferenceComponent {
     protected readonly page = computed(
         () => PAGES.find((page) => page.id === this.path()[0]) ?? PAGES[0],
     );
+    // Load only the selected example. Ignore late results after navigation.
+    protected readonly example = resource({
+        params: (): (() => Promise<Type<unknown>>) | undefined => {
+            const page = this.page();
+            return 'load' in page ? page.load : undefined;
+        },
+        loader: ({ params }) => params(),
+    });
+    protected readonly example_inputs = computed(() => {
+        const page = this.page();
+        return 'inputs' in page ? page.inputs : undefined;
+    });
     protected readonly dark = signal(false);
     protected readonly palettes = {
         light: signal<Overrides>({}),
@@ -501,14 +572,14 @@ export class ReferenceComponent {
     protected readonly elevations = [
         ['Inset', 'Fields and value dropdowns', '1 px inward'],
         ['Flat', 'Pages and tables', 'No shadow'],
-        ['Raised', 'Buttons and action menus', '2 px · 3 px on hover'],
+        ['Raised', 'Buttons and action menu triggers', '2 px · 3 px on hover'],
         ['Floating', 'Menus and popovers', '2 px edge · 8 px blur'],
         ['Elevated', 'Dialogs and drawers', '2 px edge · 24 px blur'],
     ];
     protected readonly motion = [
         ['Press', '80 ms', 'Flatten the button.'],
         ['Hover', '120 ms', 'Lift a button by 1 px.'],
-        ['Menu', '160 ms', 'Fade and expand from the trigger.'],
+        ['Menu', '160 ms', 'Fade and scale the menu into place.'],
         ['Dialog', '200 ms', 'Fade and scale into place.'],
         ['Drawer', '200 ms', 'Slide in from the right.'],
         [
@@ -526,7 +597,22 @@ export class ReferenceComponent {
             (name) => name !== 'space' && name.includes(query),
         );
     });
-    protected readonly action = signal('');
+    protected readonly action = signal<{
+        source: number | 'menu';
+        text: string;
+    } | null>(null);
+
+    protected showResult(source: number | 'menu', text: string) {
+        this.action.set({ source, text });
+        afterNextRender(
+            () => {
+                this._content()
+                    .nativeElement.querySelector('output:not(:empty)')
+                    ?.scrollIntoView({ block: 'nearest' });
+            },
+            { injector: this._injector },
+        );
+    }
     protected readonly overrides = computed(() =>
         this.palettes[this.dark() ? 'dark' : 'light'](),
     );
@@ -604,7 +690,7 @@ export class ReferenceComponent {
         const previous = this.page();
         this.path.set(this.currentPath());
         this.open_nav.set(false);
-        this.action.set('');
+        this.action.set(null);
         if (previous === this.page() && previous.id === 'navigation') return;
         afterNextRender(() => this.focusContent(), {
             injector: this._injector,

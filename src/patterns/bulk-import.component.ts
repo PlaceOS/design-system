@@ -26,6 +26,8 @@ import { IconComponent } from '../controls/icon.component';
 import { downloadRooms, ROOM_COLUMNS } from './room-csv';
 import {
     downloadRows,
+    FILE_LIMIT,
+    MAX_REPORT_BYTES,
     ImportRow,
     readRooms,
     SAMPLE,
@@ -166,8 +168,11 @@ export class BulkImportComponent implements OnDestroy {
         picker.value = '';
         this.loading.set(true);
         try {
-            if (!/\.(csv|tsv)$/i.test(file.name) || file.size > 100 * 1024)
-                throw new Error('Choose a CSV or TSV file up to 100 KB.');
+            if (
+                !/\.(csv|tsv)$/i.test(file.name) ||
+                file.size > MAX_REPORT_BYTES
+            )
+                throw new Error(FILE_LIMIT);
             const text = new TextDecoder('utf-8', { fatal: true }).decode(
                 await file.arrayBuffer(),
             );
@@ -175,6 +180,7 @@ export class BulkImportComponent implements OnDestroy {
                 ...readRooms(
                     text,
                     file.name.toLowerCase().endsWith('.tsv') ? '\t' : ',',
+                    file.size,
                 ),
                 name: file.name,
             });

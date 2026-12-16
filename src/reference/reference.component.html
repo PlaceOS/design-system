@@ -100,8 +100,7 @@
                 (click)="page() === item ? focusContent() : open_nav.set(false)"
                 [attr.aria-current]="page() === item ? 'page' : null"
             >
-                <app-icon>{{ item.icon }}</app-icon
-                >{{ item.title }}
+                <app-icon [name]="item.icon" />{{ item.title }}
             </a>
         }
     </nav>
@@ -134,6 +133,17 @@
                 }
             </div>
             <p>{{ page().intro }}</p>
+        </div>
+        <div
+            aria-live="polite"
+            aria-atomic="true"
+            [class.visually-hidden]="!example.isLoading()"
+        >
+            @if (example.isLoading()) {
+                Loading {{ page().title }}…
+            } @else if (example.hasValue()) {
+                {{ page().title }} loaded.
+            }
         </div>
         @switch (page().id) {
             @case ('playground') {
@@ -179,12 +189,6 @@
             @case ('accessibility') {
                 <app-accessibility [dark]="dark()" />
             }
-            @case ('localisation') {
-                <app-localisation />
-            }
-            @case ('content') {
-                <app-content />
-            }
             @case ('typography') {
                 <div class="sheet specimens">
                     @for (style of type_styles; track style[0]) {
@@ -192,6 +196,7 @@
                             <div>
                                 <strong>{{ style[0] }}</strong>
                                 <p>{{ style[1] }}</p>
+                                <code>--font-{{ style[0].toLowerCase() }}</code>
                             </div>
                             <div [attr.data-type]="style[0]">
                                 {{ style[2] }}
@@ -284,7 +289,7 @@
                             ><span>{{ row[2] }}</span>
                         </div>
                     }
-                    <output>{{ action() }}</output>
+                    <output>{{ action()?.text }}</output>
                 </div>
                 <app-room-editor #motion_editor [inline]="false" />
             }
@@ -302,21 +307,35 @@
                             (input)="query.set(search.value)"
                     /></label>
                     <code class="row"
-                        ><app-icon>{{ selected_icon() }}</app-icon
-                        >{{ selected_icon() }}</code
+                        ><app-icon [name]="selected_icon()" />{{
+                            selected_icon()
+                        }}</code
                     >
                 </div>
+                <p class="icon-usage">
+                    Use
+                    <code>&lt;app-icon name="{{ selected_icon() }}" /&gt;</code>
+                    with Material Symbols Rounded. Give icon-only buttons an
+                    accessible name.
+                </p>
+                <span class="visually-hidden" role="status">{{
+                    icons().length === 0
+                        ? 'No matching icons.'
+                        : icons().length === 1
+                          ? '1 matching icon.'
+                          : icons().length + ' matching icons.'
+                }}</span>
                 <div class="icon-grid">
                     @for (icon of icons(); track icon) {
                         <button
                             [attr.aria-pressed]="icon === selected_icon()"
                             (click)="selected_icon.set(icon)"
                         >
-                            <app-icon>{{ icon }}</app-icon
-                            ><span>{{ icon }}</span>
+                            <app-icon [name]="icon" />
+                            <span>{{ icon }}</span>
                         </button>
                     } @empty {
-                        <p>No matching icons.</p>
+                        <p aria-hidden="true">No matching icons.</p>
                     }
                 </div>
             }
@@ -361,13 +380,21 @@
                             <div>
                                 <h2>{{ example[0] }}</h2>
                                 <p>{{ example[1] }}</p>
+                                <code
+                                    >btn{{
+                                        example[2]
+                                            ? ' class="' + example[2] + '"'
+                                            : ''
+                                    }}</code
+                                >
                             </div>
                             <div class="row wrap">
                                 <button
                                     btn
                                     [class]="example[2]"
                                     (click)="
-                                        action.set(
+                                        showResult(
+                                            $index,
                                             example[0] + ' button pressed'
                                         )
                                     "
@@ -377,6 +404,11 @@
                                 <button btn [class]="example[2]" disabled>
                                     {{ example[3] }}
                                 </button>
+                                <output>{{
+                                    action()?.source === $index
+                                        ? action()?.text
+                                        : ''
+                                }}</output>
                             </div>
                         </div>
                     }
@@ -391,14 +423,10 @@
                             </button>
                         </div>
                     </div>
-                    <output aria-live="polite">{{ action() }}</output>
+                    <output>{{
+                        action()?.source === 'menu' ? action()?.text : ''
+                    }}</output>
                 </div>
-            }
-            @case ('scheduling') {
-                <app-scheduling />
-            }
-            @case ('date-time') {
-                <app-date-time />
             }
             @case ('search') {
                 <app-discovery
@@ -408,80 +436,14 @@
                     (clear)="recent.set([])"
                 />
             }
-            @case ('locations') {
-                <app-locations />
-            }
-            @case ('room-controls') {
-                <app-room-controls />
-            }
-            @case ('kiosks') {
-                <app-kiosks />
-            }
-            @case ('mobile') {
-                <app-mobile />
-            }
             @case ('navigation') {
                 <app-navigation [destination]="path()[1] || 'banksia'" />
-            }
-            @case ('connectivity') {
-                <app-connectivity />
-            }
-            @case ('collaboration') {
-                <app-collaboration />
-            }
-            @case ('jobs') {
-                <app-background-jobs />
-            }
-            @case ('empty-states') {
-                <app-empty-states />
-            }
-            @case ('recovery') {
-                <app-recovery />
-            }
-            @case ('feedback') {
-                <app-feedback />
             }
             @case ('overlays') {
                 <app-overlays />
             }
-            @case ('dashboards') {
-                <app-data-visualisation [dashboard]="true" />
-            }
-            @case ('data-visualisation') {
-                <app-data-visualisation />
-            }
-            @case ('views') {
-                <app-saved-views />
-            }
             @case ('tables') {
                 <app-room-table [room_filter]="room_filter()" />
-            }
-            @case ('settings') {
-                <app-settings />
-            }
-            @case ('notifications') {
-                <app-notifications />
-            }
-            @case ('approvals') {
-                <app-approvals />
-            }
-            @case ('activity') {
-                <app-activity />
-            }
-            @case ('people') {
-                <app-people />
-            }
-            @case ('imports') {
-                <app-bulk-import />
-            }
-            @case ('uploads') {
-                <app-uploads />
-            }
-            @case ('onboarding') {
-                <app-onboarding />
-            }
-            @case ('workflows') {
-                <app-workflows />
             }
             @case ('fields') {
                 <div class="field-demo">
@@ -511,6 +473,22 @@
                     </div>
                 </div>
             }
+            @default {
+                @if (example.error()) {
+                    <p role="alert">
+                        Cannot load the example. Reload the page to try again.
+                        @if (exports.jobs().length) {
+                            Reloading clears your exports. Check Jobs first.
+                        }
+                    </p>
+                } @else if (example.value(); as component) {
+                    <ng-container
+                        *ngComponentOutlet="component; inputs: example_inputs()"
+                    />
+                } @else if (!example.isLoading()) {
+                    <p role="alert">No example is configured for this page.</p>
+                }
+            }
         }
     </main>
 </div>
@@ -518,13 +496,13 @@
     <div cdkMenu>
         <button
             cdkMenuItem
-            (cdkMenuItemTriggered)="action.set('Duplicate selected')"
+            (cdkMenuItemTriggered)="showResult('menu', 'Duplicate selected')"
         >
             <app-icon>content_copy</app-icon>Duplicate
         </button>
         <button
             cdkMenuItem
-            (cdkMenuItemTriggered)="action.set('Edit selected')"
+            (cdkMenuItemTriggered)="showResult('menu', 'Edit selected')"
         >
             <app-icon>edit</app-icon>Edit
         </button>

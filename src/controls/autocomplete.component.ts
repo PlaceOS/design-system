@@ -57,8 +57,6 @@ export class AutocompleteComponent<T = unknown> implements OptionHost {
     /** Set by the trigger to receive picked options */
     public onPick: (option: OptionComponent<T>) => void = () => undefined;
 
-    public readonly multiple = () => false;
-
     public isSelected() {
         return false;
     }

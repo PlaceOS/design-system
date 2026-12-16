@@ -22,7 +22,47 @@ export const SAMPLE = [
     'Darwinia,North Tower,1,10,Available',
 ].join('\n');
 
-export function readRooms(text: string, separator = ',') {
+const MAX_BYTES = 100 * 1024;
+// Allow up to 200 extra bytes per room for issue text, row numbers and CSV quoting.
+export const MAX_REPORT_BYTES = MAX_BYTES + 100 * 200;
+export const FILE_LIMIT = 'Choose a CSV or TSV file up to 100 KB.';
+
+const ESCAPED = ' (PlaceOS escaped)';
+const ISSUES = 'Issues (PlaceOS)';
+
+// Only decode complete PlaceOS exports. Other files can have extra columns.
+function readExport(headers: string[], rows: string[][]) {
+    const report = headers[0] === 'Row' && headers.at(-1) === ISSUES;
+    const columns = report ? headers.slice(1, -1) : headers;
+    if (
+        columns.length !== ROOM_COLUMNS.length ||
+        !ROOM_COLUMNS.every(
+            ({ label }, i) =>
+                columns[i] === label || columns[i] === label + ESCAPED,
+        )
+    )
+        return;
+
+    if (report) {
+        // Generated row numbers and issue descriptions are not room fields.
+        for (const row of [headers, ...rows]) {
+            row.pop();
+            row.shift();
+        }
+    }
+    for (const [i, { label }] of ROOM_COLUMNS.entries()) {
+        if (headers[i] === label) continue;
+        headers[i] = label;
+        for (const row of rows) row[i] = row[i].replace(/^'(?=['=+@-])/, '');
+    }
+    return report;
+}
+
+export function readRooms(
+    text: string,
+    separator = ',',
+    bytes = new Blob([text]).size,
+) {
     const [names, ...rows] = splitCsvRows(text, separator, true);
     if (!names || !rows.length)
         throw new Error('Include a header and at least one room.');
@@ -31,9 +71,6 @@ export function readRooms(text: string, separator = ',') {
     if (names.length < ROOM_COLUMNS.length || names.length > 20)
         throw new Error('Include 5 to 20 columns. Check the file separator.');
     const headers = names.map((name) => name.trim());
-    const keys = headers.map((name) => name.toLowerCase());
-    if (keys.includes('') || new Set(keys).size !== keys.length)
-        throw new Error('Give each column a unique name.');
     const mismatch = rows.findIndex((row) => row.length !== headers.length);
     if (mismatch >= 0)
         throw new Error(
@@ -43,6 +80,18 @@ export function readRooms(text: string, separator = ',') {
                 headers.length +
                 ' columns.',
         );
+    const report = readExport(headers, rows);
+    if (bytes > MAX_BYTES) {
+        // Only a complete report may exceed the file limit. Count the decoded room data.
+        if (
+            !report ||
+            new Blob(rows.map((row) => row.join(',') + '\n')).size > MAX_BYTES
+        )
+            throw new Error(FILE_LIMIT);
+    }
+    const keys = headers.map((name) => name.toLowerCase());
+    if (keys.includes('') || new Set(keys).size !== keys.length)
+        throw new Error('Give each column a unique name.');
     if (
         headers.some((name) => name.length > 60) ||
         rows.some((row) => row.some((cell) => cell.length > 120))
@@ -93,20 +142,26 @@ export function validateRoom(values: Values, names: Set<string>) {
 
 // Keep uploaded text literal when the report is opened in a spreadsheet.
 function literal(value: string) {
-    return /^[=+@-]/.test(value) ? "'" + value : value;
+    return /^['=+@-]/.test(value) ? "'" + value : value;
 }
 
 export function downloadRows(rows: ImportRow[], type: 'errors' | 'imported') {
+    const columns = ROOM_COLUMNS.map(({ key, label }) => {
+        const escaped = rows.some(
+            ({ values }) => literal(values[key]) !== values[key],
+        );
+        return { key, heading: escaped ? label + ESCAPED : label };
+    });
     const data = rows.map(({ number, values, errors }) => {
-        const room = {
-            Room: literal(values.name),
-            Building: literal(values.building),
-            Floor: literal(values.floor),
-            Seats: literal(values.seats),
-            Status: literal(values.status),
-        };
+        const room = Object.fromEntries(
+            columns.map(({ key, heading }) => [heading, literal(values[key])]),
+        );
         return type === 'errors'
-            ? { Row: number, ...room, Issues: Object.values(errors).join(' ') }
+            ? {
+                  Row: number,
+                  ...room,
+                  [ISSUES]: Object.values(errors).join(' '),
+              }
             : room;
     });
     downloadFile(

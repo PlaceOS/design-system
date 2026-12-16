@@ -13,8 +13,6 @@ import {
 
 /** Parent of a list of options, i.e. a select or an autocomplete */
 export interface OptionHost {
-    /** Whether more than one option can be selected */
-    readonly multiple: () => boolean;
     /** Whether the option has the selected value */
     isSelected(option: OptionComponent): boolean;
     /** Called when the user picks the option */
@@ -31,12 +29,7 @@ let next_id = 0;
  */
 @Component({
     selector: 'app-option',
-    template: `
-        @if (multiple()) {
-            <span class="option-check" aria-hidden="true"></span>
-        }
-        <span class="option-text"><ng-content /></span>
-    `,
+    template: ` <span class="option-text"><ng-content /></span> `,
     host: {
         role: 'option',
         '[id]': 'id',
@@ -71,7 +64,6 @@ export class OptionComponent<T = unknown> implements Highlightable {
     /** Whether the keyboard focus is on the option */
     public readonly active = signal(false);
 
-    public readonly multiple = computed(() => this._host.multiple());
     public readonly selected = computed(() => {
         this.value();
         return this._host.isSelected(this);

@@ -21,7 +21,7 @@ export interface Toast {
 
 /** Most toasts on screen at once. Older toasts are removed first */
 export const MAX_TOASTS = 3;
-/** Time a toast stays on screen. Errors stay until dismissed */
+/** Errors have no timer. The three-toast limit applies to all messages. */
 export const TOAST_DURATION_MS = 5000;
 
 let next_id = 0;
@@ -51,7 +51,6 @@ export function pauseToast(id: number) {
 /** Start the timer of a paused toast again, with its full duration */
 export function resumeToast(id: number) {
     const toast = _toasts().find((item) => item.id === id);
-    // Errors stay until dismissed
     if (!toast || toast.type === 'error' || _timers.has(id)) return;
     _timers.set(
         id,
@@ -62,7 +61,7 @@ export function resumeToast(id: number) {
 /**
  * Create notification popup
  * @param type CSS Class to add to the notification
- * @param message Message to display on the notificaiton
+ * @param message Message to display on the notification
  * @param action Display text for the callback action
  * @param on_action Callback of action on the notification. It defaults to closing it
  */
@@ -84,13 +83,12 @@ export function notify(
     // Clear the timers of the toasts that the limit removes
     for (const old of list.slice(0, -MAX_TOASTS)) pauseToast(old.id);
     _toasts.set(list.slice(-MAX_TOASTS));
-    // Errors stay until dismissed so they can be read and acted on
     resumeToast(id);
 }
 
 /**
  * Create success notification popup
- * @param msg Message to display on the notificaiton
+ * @param msg Message to display on the notification
  * @param action Display text for the callback action
  * @param on_action Callback of action on the notification
  */
@@ -105,7 +103,7 @@ export function notifySuccess(
 
 /**
  * Create error notification popup
- * @param msg Message to display on the notificaiton
+ * @param msg Message to display on the notification
  * @param action Display text for the callback action
  * @param on_action Callback of action on the notification
  */
@@ -120,7 +118,7 @@ export function notifyError(
 
 /**
  * Create warning notification popup
- * @param msg Message to display on the notificaiton
+ * @param msg Message to display on the notification
  * @param action Display text for the callback action
  * @param on_action Callback of action on the notification
  */
@@ -135,7 +133,7 @@ export function notifyWarn(
 
 /**
  * Create info notification popup
- * @param msg Message to display on the notificaiton
+ * @param msg Message to display on the notification
  * @param action Display text for the callback action
  * @param on_action Callback of action on the notification
  */

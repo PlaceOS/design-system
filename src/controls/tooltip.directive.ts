@@ -161,7 +161,6 @@ export class TooltipPanelComponent {
  * The tooltip stays while the pointer is on the element or on the tooltip.
  * Escape closes it, before it closes a dialog under it.
  * Screen readers get the text as the description of the element.
- * For rich content use `customTooltip` instead.
  */
 @Directive({
     selector: '[appTooltip]',

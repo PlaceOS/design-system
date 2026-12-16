@@ -341,6 +341,15 @@ app-option:hover,
 .cdk-menu button:focus-visible {
     background: var(--inset);
 }
+app-option.active {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+}
+@media (forced-colors: active) {
+    app-option.active {
+        outline-color: Highlight;
+    }
+}
 app-option[aria-selected='true'] {
     background: var(--tint);
     color: var(--accent);
@@ -562,6 +571,7 @@ app-option[aria-selected='true'] {
 }
 
 .tooltip-panel {
+    position: relative;
     max-width: 14rem;
     padding: 6px 10px;
     font: var(--font-caption);
@@ -570,6 +580,60 @@ app-option[aria-selected='true'] {
     background: var(--surface);
     box-shadow: var(--shadow-raised);
     overflow-wrap: anywhere;
+}
+
+/* Keep the tooltip open across the gap between it and the trigger. */
+.tooltip-bridge,
+.tooltip-panel::before {
+    position: absolute;
+}
+.tooltip-panel::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: inherit;
+    border: solid var(--rim);
+    border-width: 1px 0 0 1px;
+}
+.tooltip-panel:is([data-side='above'], [data-side='below']) .tooltip-bridge {
+    inset-inline: 0;
+    height: calc(var(--bridge) + 1px);
+}
+.tooltip-panel:is([data-side='left'], [data-side='right']) .tooltip-bridge {
+    inset-block: 0;
+    width: calc(var(--bridge) + 1px);
+}
+.tooltip-panel[data-side='above'] .tooltip-bridge {
+    top: 100%;
+}
+.tooltip-panel[data-side='below'] .tooltip-bridge {
+    bottom: 100%;
+}
+.tooltip-panel[data-side='left'] .tooltip-bridge {
+    left: 100%;
+}
+.tooltip-panel[data-side='right'] .tooltip-bridge {
+    right: 100%;
+}
+.tooltip-panel[data-side='above']::before {
+    top: 100%;
+    left: var(--arrow-at);
+    transform: translate(-50%, -50%) rotate(225deg);
+}
+.tooltip-panel[data-side='below']::before {
+    top: 0;
+    left: var(--arrow-at);
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+.tooltip-panel[data-side='left']::before {
+    left: 100%;
+    top: var(--arrow-at);
+    transform: translate(-50%, -50%) rotate(135deg);
+}
+.tooltip-panel[data-side='right']::before {
+    left: 0;
+    top: var(--arrow-at);
+    transform: translate(-50%, -50%) rotate(-45deg);
 }
 
 /* Use the same link states in the reference and the example. */
