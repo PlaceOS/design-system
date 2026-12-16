@@ -47,6 +47,9 @@
                     <app-option disabled>No rooms found</app-option>
                 }
             </app-autocomplete>
+            <span class="visually-hidden" role="status">{{
+                suggestions().length ? '' : 'No matching rooms.'
+            }}</span>
             @if (selected(); as item) {
                 <div class="selection row spread wrap">
                     <span>{{ item.detail }} · {{ item.room.seats }} seats</span>

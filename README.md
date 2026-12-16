@@ -122,8 +122,8 @@ The room monitor uses sample data. It does not change the network or a device.
 - Select **Pause updates** to show readings from 12 minutes ago while the
   network is available. **Refresh** gets new readings. Keep device controls
   disabled until the app has current data.
-- Edit the room note (up to 200 characters). Select **Queue note** to sync
-  one note when the room updates. **Cancel sync** keeps the text as a draft.
+- Select **Disconnect**. Edit the room note (up to 200 characters).
+  Select **Queue note**. **Cancel sync** keeps the text as a draft.
   The monitor saves only queued notes on recovery.
 - Turn on **Fail next recovery** before you reconnect or refresh. The first
   attempt fails. Check that the note is still there, then select **Retry**.
@@ -250,8 +250,10 @@ leaving the page clears the local import.
 
 The sample accepts North Tower and South Tower, floors 1 to 4, and 1 to
 999 seats. Status can be **Available**, **In use** or **Offline**. Room
-names have a limit of 40 characters. The first valid row reserves the name
-for this file. Name checks ignore case and spaces at the start and end.
+names have a limit of 40 characters. Other rows cannot use an imported room
+name, even if they come first in the file. For the remaining names, the
+first valid row in file order reserves the name.
+Name checks ignore case and spaces at the start and end.
 
 ## People and permissions
 
@@ -473,8 +475,9 @@ Leaving the page also clears the simulation.
   the value again, keep only the latest request for that device. Other
   devices stay available.
 - Turn on **Fail next command**, then change a setting. After 850 ms, the
-  device returns to its last confirmed state. Show the error next to that
-  device. **Retry** sends the last request again.
+  device rejects the command. Show its last confirmed state and the error.
+  **Retry** sends the last request again. If a reply is missing, check the
+  device state first. See [Offline and connectivity](#offline-and-connectivity).
 - Turn on **Blinds offline**. Disable the affected controls and explain
   that scenes skip the blinds. **Reconnect** restores control. Select a
   scene again to apply it to the blinds.
@@ -499,9 +502,9 @@ and an icon for each status. Keep meeting titles and names off public signs.
   Touch size. Changes stay in the panel when you switch screens. The
   Simulation controls below the panel let you test device failures.
 - **Visitor kiosk** accepts the sample code `2468` from the keypad or a
-  keyboard. Confirm the visit before check-in. After 45 seconds without
+  keyboard. Confirm the visit before check-in. After 40 seconds without
   input, hide the visit and ask if the visitor needs more time. Give them
-  15 seconds to continue. Otherwise, clear the session. **Finish** clears
+  20 seconds to continue. Otherwise, clear the session. **Finish** clears
   the success screen immediately. It also clears after 8 seconds. Switching
   screens clears the visit at any step.
 - **Signage** starts on Level 3. Book Banksia, then open Signage to check
@@ -678,7 +681,9 @@ or leave the page to clear all changes. Rooms and bookings do not change.
 
 - Select **Delete** for a search. It moves to **Recently deleted**.
   The toast names the search. Select **Undo** to return it to its original
-  position with the same filters. Hover or focus pauses the five-second timer.
+  position with the same filters. Cancelling permanent deletion keeps the
+  current Undo action until it expires. When hover and focus both leave
+  the toast, its five-second timer starts again.
 - Delete two searches. **Undo** applies to the latest deletion. Select
   **Restore** to recover either search, even after the toast closes.
   Keyboard focus moves to the restored search.
@@ -730,8 +735,8 @@ select **Retry**. In **Empty**, select **Load sample rooms**.
 - Keep an inline alert next to the item that needs attention. Give the user
   a way to fix a problem. For an empty list, explain how to get started.
 - Use a toast for a short update. The [toast outlet](src/controls/toast-outlet.component.ts)
-  shows the three newest messages. Focus or hover pauses the five-second
-  timer. Errors have no timer.
+  shows the three newest messages. Focus or hover keeps a toast open.
+  The five-second timer restarts when both leave. Errors have no timer.
 - Use a spinner when the total is unknown. Use skeletons when the layout
   is known. Respect the reduced motion preference.
 - Use a progress bar when the total is known. Select **Start sync** to try

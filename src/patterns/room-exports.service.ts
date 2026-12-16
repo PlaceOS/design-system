@@ -13,6 +13,7 @@ type State =
     | 'Failed'
     | 'Ready';
 export interface RoomExport {
+    readonly run: symbol;
     scope: Scope;
     state: State;
     rooms: typeof ROOMS;
@@ -66,33 +67,46 @@ export class RoomExports implements OnDestroy {
     }
 
     public resume(job: RoomExport) {
-        if (!['Failed', 'Paused', 'Cancelled'].includes(job.state)) return;
+        if (
+            !this.jobs().includes(job) ||
+            !['Failed', 'Paused', 'Cancelled'].includes(job.state)
+        )
+            return;
         this.enqueue({ ...job, state: 'Queued' });
     }
 
-    private enqueue(job: RoomExport) {
+    private enqueue(job: Omit<RoomExport, 'run'>) {
         this._jobs.update((list) => [
             ...list.filter((item) => item.scope !== job.scope),
-            job,
+            { ...job, run: Symbol() },
         ]);
         this.runNext();
     }
 
     public stop(job: RoomExport, state: 'Cancelled' | 'Paused') {
-        if (this.active()?.scope === job.scope) this.stopTimer();
+        // A tick can advance the checkpoint before the view updates.
+        const current = this.jobs().find((item) => item.run === job.run);
+        if (!current) return;
+        if (state === 'Paused' && current.state !== 'Running') return;
+        if (
+            !['Queued', 'Preparing', 'Running', 'Paused'].includes(
+                current.state,
+            )
+        )
+            return;
+        if (current === this.active()) this.stopTimer();
         this.replace({
-            ...job,
+            ...current,
             state,
-            done: state === 'Paused' ? job.done : 0,
-            fail: state === 'Paused' && job.fail,
+            done: state === 'Paused' ? current.done : 0,
+            fail: state === 'Paused' && current.fail,
         });
         this.runNext();
     }
 
     public remove(job: RoomExport) {
-        this._jobs.update((list) =>
-            list.filter((item) => item.scope !== job.scope),
-        );
+        if (!['Ready', 'Failed', 'Cancelled'].includes(job.state)) return;
+        this._jobs.update((list) => list.filter((item) => item !== job));
     }
 
     private replace(job: RoomExport) {

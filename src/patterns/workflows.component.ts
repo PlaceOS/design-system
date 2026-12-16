@@ -228,7 +228,7 @@ export class WorkflowsComponent implements OnDestroy {
             this.details().markAsTouched();
             if (this.details().invalid()) {
                 this.attempted.set(true);
-                focusFirstInvalid(this.details);
+                focusFirstInvalid(this.details, this._injector);
                 return;
             }
             // Use the headcount as the default until the user chooses catering.
@@ -242,14 +242,9 @@ export class WorkflowsComponent implements OnDestroy {
         // A smaller meeting can invalidate catering selected on a previous step.
         this.services().markAsTouched();
         if (this.services().invalid()) {
-            const mounted = this.step() === 1;
-            if (!mounted) this.show(1);
+            if (this.step() !== 1) this.show(1);
             this.attempted.set(true);
-            if (mounted) focusFirstInvalid(this.services);
-            else
-                afterNextRender(() => focusFirstInvalid(this.services), {
-                    injector: this._injector,
-                });
+            focusFirstInvalid(this.services, this._injector);
             return;
         }
         if (this.step() === 2) this.submitted.set(this.review());

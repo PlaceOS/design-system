@@ -116,7 +116,11 @@
                                     aria-labelledby="power-label"
                                     aria-describedby="power-status"
                                     [checked]="sending ? !display() : display()"
-                                    [disabled]="!live() || sending"
+                                    [disabled]="!live()"
+                                    [attr.aria-disabled]="sending || !live()"
+                                    (click)="
+                                        sending ? $event.preventDefault() : null
+                                    "
                                     (change)="toggleDisplay()"
                                 />
                             </label>

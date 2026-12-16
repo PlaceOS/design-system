@@ -291,6 +291,9 @@
                             >
                         }
                     </app-autocomplete>
+                    <span class="visually-hidden" role="status">{{
+                        suggestions().length ? '' : 'No matching people.'
+                    }}</span>
                 </div>
             }
             <div>

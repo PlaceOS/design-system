@@ -50,7 +50,7 @@
             <app-icon class="alert-icon">error</app-icon>
             <div class="alert-message">
                 @for (error of errors(); track $index) {
-                    <div>{{ error }}</div>
+                    <div>{{ error.message }}</div>
                 }
             </div>
             <button aria-label="Dismiss file errors" (click)="errors.set([])">
@@ -137,10 +137,11 @@
                             <span class="cancelled">Cancelled</span>
                         }
                     </div>
-                    <div class="file-actions row">
+                    <div #actions class="file-actions row">
                         @if (!complete) {
                             <button
                                 btn
+                                data-upload-action
                                 [class.quiet]="uploading"
                                 [attr.aria-label]="
                                     (uploading

@@ -161,9 +161,7 @@ export class EmptyStatesComponent {
         this.fields().markAsTouched();
         if (this.fields().invalid()) {
             if (this.fields.registration().invalid()) this.expanded.set(true);
-            afterNextRender(() => focusFirstInvalid(this.fields), {
-                injector: this._injector,
-            });
+            focusFirstInvalid(this.fields, this._injector);
             return;
         }
         const { name, company, badge, parking, registration } = this.draft();

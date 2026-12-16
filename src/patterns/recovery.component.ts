@@ -128,7 +128,6 @@ export class RecoveryComponent implements OnDestroy {
         trigger: HTMLElement,
         heading: HTMLElement,
     ) {
-        clearToasts('page');
         this._confirmation = confirmAction(
             this._dialog,
             {

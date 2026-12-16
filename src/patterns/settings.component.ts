@@ -1,9 +1,11 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import {
+    afterNextRender,
     Component,
     computed,
     inject,
     Injectable,
+    Injector,
     OnDestroy,
     signal,
 } from '@angular/core';
@@ -97,6 +99,7 @@ class SettingsExample {
     styleUrl: './settings.component.css',
 })
 export class SettingsComponent implements OnDestroy {
+    private readonly _injector = inject(Injector);
     private readonly _dialog = inject(Dialog);
     private _confirmation?: DialogRef<boolean>;
     protected readonly example = inject(SettingsExample);
@@ -149,16 +152,18 @@ export class SettingsComponent implements OnDestroy {
         return typeof value === 'number' ? value + ' minutes' : value;
     }
 
-    protected save() {
+    protected save(status: HTMLElement) {
         if (!this.dirty().length) return;
         this.example.saved.set(this.example.draft());
         this.fields().reset(this.example.saved());
         this.notice.set('Room settings saved locally');
+        afterNextRender(() => status.focus(), { injector: this._injector });
     }
 
-    protected discard() {
+    protected discard(status: HTMLElement) {
         this.fields().reset(this.example.saved());
         this.notice.set('Draft discarded');
+        afterNextRender(() => status.focus(), { injector: this._injector });
     }
 
     protected restore(scope: 'example' | 'defaults') {

@@ -33,6 +33,7 @@
             <div class="column">
                 @for (device of column; track device.name) {
                     <section
+                        #device_panel
                         [class.display]="device.name === 'Display'"
                         [attr.aria-label]="device.name"
                         [attr.aria-busy]="device.state() === 'pending'"
@@ -263,10 +264,18 @@
                             <div class="inline-alert error" role="alert">
                                 <app-icon class="alert-icon">error</app-icon>
                                 <span class="alert-message"
-                                    >{{ device.name }} did not respond. Previous
-                                    settings restored.</span
+                                    >{{ device.name }} rejected the command. The
+                                    controls show the last confirmed
+                                    settings.</span
                                 >
-                                <button (click)="device.retry()">Retry</button>
+                                <button
+                                    (click)="
+                                        device.retry();
+                                        focusDevice(device_panel)
+                                    "
+                                >
+                                    Retry
+                                </button>
                             </div>
                         }
                         @if (device.state() === 'offline') {
@@ -277,7 +286,12 @@
                                 <span class="alert-message"
                                     >Scenes will skip the blinds.</span
                                 >
-                                <button (click)="blinds.setOffline(false)">
+                                <button
+                                    (click)="
+                                        blinds.setOffline(false);
+                                        focusDevice(device_panel)
+                                    "
+                                >
                                     Reconnect
                                 </button>
                             </div>

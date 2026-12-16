@@ -14,7 +14,7 @@
                 class="panel"
                 aria-labelledby="booking-heading"
                 novalidate
-                (submit)="$event.preventDefault(); save()"
+                (submit)="$event.preventDefault(); save(save_status)"
             >
                 <header class="row spread wrap">
                     <div class="row">
@@ -137,7 +137,7 @@
                     }
                 </div>
                 <footer class="row spread wrap">
-                    <p>
+                    <p #save_status tabindex="-1">
                         {{
                             conflicts().length
                                 ? 'Review changes to save'
@@ -237,8 +237,9 @@
         <div>
             <h3 class="row"><app-icon>save</app-icon>Saving changes</h3>
             <p>
-                Check the latest version before saving. If the same field
-                changes again, ask the user to review it again.
+                Save only if the version still matches. If the server rejects a
+                stale version, get the latest changes and ask the user to review
+                any new conflicts.
             </p>
         </div>
     </div>

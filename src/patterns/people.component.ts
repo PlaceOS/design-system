@@ -2,10 +2,12 @@ import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+    afterNextRender,
     Component,
     computed,
     ElementRef,
     inject,
+    Injector,
     OnDestroy,
     signal,
     TemplateRef,
@@ -109,6 +111,7 @@ function matches(person: Person, query: string) {
     styleUrl: './people.component.css',
 })
 export class PeopleComponent implements OnDestroy {
+    private readonly _injector = inject(Injector);
     private readonly _dialog = inject(Dialog);
     private readonly _editor =
         viewChild.required<TemplateRef<unknown>>('editor');
@@ -195,8 +198,15 @@ export class PeopleComponent implements OnDestroy {
     protected save() {
         this.fields().markAsTouched();
         if (this.fields().invalid()) {
-            focusFirstInvalid(this.fields);
-            this._lookup()?.close();
+            const email = this.draft().email;
+            focusFirstInvalid(this.fields, this._injector);
+            // Focusing the email can reopen suggestions over the error.
+            afterNextRender(
+                () => {
+                    if (this.draft().email === email) this._lookup()?.close();
+                },
+                { injector: this._injector },
+            );
             return;
         }
         const member = this.editing();

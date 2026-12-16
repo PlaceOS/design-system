@@ -189,11 +189,12 @@ export class CollaborationComponent implements OnDestroy {
         this.original.update((values) => ({ ...values, [key]: undefined }));
     }
 
-    protected save() {
+    protected save(status: HTMLElement) {
         if (!this.can_save()) return;
         this.saved.set(this.draft());
         this.revision.update((value) => value + 1);
         this.notice.set(SAVED);
+        afterNextRender(() => status.focus(), { injector: this._injector });
     }
 
     protected reset() {

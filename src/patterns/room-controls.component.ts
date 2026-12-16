@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import {
+    afterNextRender,
+    Component,
+    computed,
+    DestroyRef,
+    inject,
+    Injector,
+    signal,
+} from '@angular/core';
 import { FormFieldComponent } from '../controls/form-field.component';
 import { OptionComponent } from '../controls/option.component';
 import { SelectComponent } from '../controls/select.component';
@@ -50,6 +58,22 @@ const SCENES = [
     styleUrl: './room-controls.component.css',
 })
 export class RoomControlsComponent {
+    private readonly _injector = inject(Injector);
+
+    protected focusDevice(panel: HTMLElement) {
+        afterNextRender(
+            () => {
+                const control =
+                    panel.querySelector<HTMLElement>('input:enabled') ??
+                    panel.querySelector<HTMLButtonElement>(
+                        'button[btn]:enabled',
+                    );
+                control?.focus();
+            },
+            { injector: this._injector },
+        );
+    }
+
     protected readonly room = ROOMS.find((room) => room.name === 'Banksia')!;
     protected readonly scenes = SCENES;
     protected readonly fail_next = signal(false);

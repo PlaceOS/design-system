@@ -45,7 +45,7 @@
 .banner {
     scroll-margin-block: calc(var(--header) + 85px) 100px;
 }
-.power input:disabled {
+.power input[aria-disabled='true'] {
     opacity: 0.55;
     cursor: default;
 }

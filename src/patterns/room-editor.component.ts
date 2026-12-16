@@ -165,7 +165,7 @@ export class RoomEditorComponent implements OnDestroy {
     protected save() {
         this.fields().markAsTouched();
         if (this.fields().invalid()) {
-            focusFirstInvalid(this.fields);
+            focusFirstInvalid(this.fields, this._injector);
             return;
         }
         this._saved.set({ ...this.draft(), name: this.draft().name.trim() });

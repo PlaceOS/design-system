@@ -43,6 +43,7 @@
             </a>
         }
         <button
+            #search_button
             class="launch-search"
             aria-haspopup="dialog"
             aria-keyshortcuts="Meta+k Control+k"
@@ -214,6 +215,7 @@
                                 <button
                                     btn
                                     class="primary"
+                                    [attr.aria-pressed]="density() === $index"
                                     (click)="density.set($index)"
                                 >
                                     <app-icon>{{
@@ -487,9 +489,9 @@
                     <div class="guidance">
                         <h2>Form values</h2>
                         <p>
-                            Keep labels above the field. Show an error below it
-                            when the value is invalid. Try clearing the room
-                            name.
+                            Keep labels above the field. Show an error after the
+                            user leaves an invalid field or tries to save. Clear
+                            Room name and select Save changes.
                         </p>
                         <h2>Checkboxes</h2>
                         <p>

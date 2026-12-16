@@ -10,22 +10,18 @@ import { FormField } from '@angular/forms/signals';
 
 let next_id = 0;
 
-/** The control in the box. For a chip list it is the text input, not an inline chip editor */
-const CONTROL = 'input:not(.chip-edit), textarea, app-select';
+const CONTROL = 'input, textarea, app-select';
 
 /**
- * Outlined box for an input, textarea, `app-select` or `app-chip-list`.
+ * Outlined box for an input, textarea or `app-select`.
  *
  * Content slots:
  * - `[prefix]` and `[suffix]` go before and after the control
  * - `[error]` shows below the box when the control is touched and invalid
  * - `[hint]` shows below the box otherwise
  *
- * The error state comes from a `[formField]` control, or from the
- * `ng-touched` and `ng-invalid` classes that `ngModel` adds.
- * The control is described by the error or hint that shows, and has
- * `aria-invalid` while the error shows.
- * Add the `no-subscript` class to remove the space for errors and hints.
+ * Signal forms manage the invalid state. Other controls set their own
+ * aria-invalid attribute.
  * The styles are in `controls.css` so that utility classes can change them.
  */
 @Component({
@@ -66,8 +62,8 @@ export class FormFieldComponent {
     /**
      * Add the error and hint area to the control's `aria-describedby`. Screen
      * readers skip the error or hint that is hidden, so only the one that
-     * shows is read. Other ids on the control are kept. Also set
-     * `aria-invalid` on the control while the error shows.
+     * shows is read. Other ids on the control are kept. For signal forms,
+     * set `aria-invalid` while the error shows.
      */
     private _describeControl() {
         const host = this._element.nativeElement;
@@ -75,12 +71,10 @@ export class FormFieldComponent {
             .querySelector('.field-box')
             ?.querySelector(CONTROL);
         if (!control) return;
-        // The same check as the error styles in `controls.css`
-        const invalid = host.matches(
-            '.field-invalid, :has(.ng-invalid.ng-touched)',
-        );
-        if (invalid) control.setAttribute('aria-invalid', 'true');
-        else control.removeAttribute('aria-invalid');
+        if (this._field()) {
+            if (this.invalid()) control.setAttribute('aria-invalid', 'true');
+            else control.removeAttribute('aria-invalid');
+        }
         const ids = (control.getAttribute('aria-describedby') || '')
             .split(/\s+/)
             .filter(Boolean);

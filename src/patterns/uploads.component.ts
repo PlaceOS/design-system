@@ -1,18 +1,27 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import {
+    afterNextRender,
     Component,
     computed,
     ElementRef,
     inject,
+    Injector,
     OnDestroy,
     signal,
     TemplateRef,
     viewChild,
+    viewChildren,
 } from '@angular/core';
 import { humanReadableByteCount } from '../common/general';
 import { ProgressBarComponent } from '../controls/progress-bar.component';
 import { IconComponent } from '../controls/icon.component';
 import { ROOMS } from './sample-rooms';
+
+interface FileIssue {
+    message: string;
+    duplicate?: File;
+    at_limit?: boolean;
+}
 
 const LIMIT = 5;
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -66,6 +75,9 @@ function sampleFiles() {
     styleUrl: './uploads.component.css',
 })
 export class UploadsComponent implements OnDestroy {
+    private readonly _injector = inject(Injector);
+    private readonly _actions =
+        viewChildren<ElementRef<HTMLElement>>('actions');
     private readonly _dialog = inject(Dialog);
     private readonly _preview =
         viewChild.required<TemplateRef<unknown>>('preview');
@@ -84,7 +96,7 @@ export class UploadsComponent implements OnDestroy {
     );
     protected readonly dragging = signal(false);
     protected readonly fail_next = signal(false);
-    protected readonly errors = signal<string[]>([]);
+    protected readonly errors = signal<FileIssue[]>([]);
     protected readonly selected = signal<Attachment | undefined>(undefined);
     protected readonly text = signal('');
     protected readonly preview_bytes = PREVIEW_BYTES;
@@ -114,14 +126,16 @@ export class UploadsComponent implements OnDestroy {
 
     private add(incoming: FileList | File[]) {
         const files = this.files().slice();
-        const errors: string[] = [];
+        const errors: FileIssue[] = [];
         for (let i = 0; i < incoming.length; i++) {
             if (files.length === LIMIT || i === LIMIT) {
-                errors.push(
-                    files.length === LIMIT
-                        ? 'Five files are already in the list. Remove one to add another.'
-                        : 'Only the first five files were checked. Add the remaining files separately.',
-                );
+                errors.push({
+                    at_limit: files.length === LIMIT,
+                    message:
+                        files.length === LIMIT
+                            ? 'Five files are already in the list. Remove one to add another.'
+                            : 'Only the first five files were checked. Add the remaining files separately.',
+                });
                 break;
             }
             const file = incoming[i];
@@ -132,24 +146,27 @@ export class UploadsComponent implements OnDestroy {
             const csv_alias =
                 extension === 'csv' &&
                 ['application/vnd.ms-excel', 'text/plain'].includes(file.type);
+            const duplicate = files.find(
+                ({ file: existing }) =>
+                    existing.name === file.name && existing.size === file.size,
+            );
             if (
                 !file.name.includes('.') ||
                 !type ||
                 (file.type && file.type !== type && !csv_alias)
             ) {
-                errors.push(file.name + ' is not a supported file type.');
+                errors.push({
+                    message: file.name + ' is not a supported file type.',
+                });
             } else if (!file.size) {
-                errors.push(file.name + ' is empty.');
+                errors.push({ message: file.name + ' is empty.' });
             } else if (file.size > MAX_BYTES) {
-                errors.push(file.name + ' exceeds 5 MB.');
-            } else if (
-                files.some(
-                    (item) =>
-                        item.file.name === file.name &&
-                        item.file.size === file.size,
-                )
-            ) {
-                errors.push(file.name + ' is already in the list.');
+                errors.push({ message: file.name + ' exceeds 5 MB.' });
+            } else if (duplicate) {
+                errors.push({
+                    message: file.name + ' is already in the list.',
+                    duplicate: duplicate.file,
+                });
             } else {
                 files.push({
                     file,
@@ -181,18 +198,35 @@ export class UploadsComponent implements OnDestroy {
             return;
         this._timer = setInterval(() => {
             this.files.update((files) =>
-                files.map((item) => {
+                files.map((item, index) => {
                     if (item.state !== 'uploading') return item;
                     const progress = item.progress + 5;
                     if (item.fail && progress >= 55)
                         return { ...item, state: 'failed', progress };
-                    if (progress >= 100)
+                    if (progress >= 100) {
+                        this.focusDownload(index);
                         return { ...item, state: 'attached', progress: 100 };
+                    }
                     return { ...item, progress };
                 }),
             );
             this.stopIfIdle();
         }, 200);
+    }
+
+    private focusDownload(index: number) {
+        const actions = this._actions()[index]?.nativeElement;
+        if (!actions?.querySelector('[data-upload-action]:focus')) return;
+        afterNextRender(
+            () => {
+                // Keep focus on a new target if the user moved before the row updated.
+                if (document.activeElement === document.body)
+                    actions
+                        .querySelector<HTMLAnchorElement>('a[download]')
+                        ?.focus();
+            },
+            { injector: this._injector },
+        );
     }
 
     private stopIfIdle() {
@@ -228,7 +262,12 @@ export class UploadsComponent implements OnDestroy {
         this.files.update((files) =>
             files.filter((entry) => entry.file !== item.file),
         );
-        this.errors.set([]);
+        this.errors.update((issues) =>
+            issues.filter(
+                ({ at_limit, duplicate }) =>
+                    !at_limit && duplicate !== item.file,
+            ),
+        );
         this.stopIfIdle();
         this._choose().nativeElement.focus();
     }

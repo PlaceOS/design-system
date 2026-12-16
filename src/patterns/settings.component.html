@@ -17,7 +17,7 @@
             <app-icon>refresh</app-icon><span>Reset example</span>
         </button>
     </header>
-    <form (submit)="$event.preventDefault(); save()">
+    <form (submit)="$event.preventDefault(); save(save_status)">
         <div class="layout-settings">
             <div class="settings-panel">
                 <app-tabs
@@ -216,7 +216,7 @@
             </aside>
         </div>
         <footer class="row spread wrap" [class.pending]="dirty().length > 0">
-            <div role="status" class="save-state">
+            <div #save_status tabindex="-1" role="status" class="save-state">
                 @if (dirty().length) {
                     <strong class="row"
                         ><span class="dot"></span>{{ dirty().length }} unsaved
@@ -240,7 +240,7 @@
                 <button
                     btn
                     type="button"
-                    (click)="discard()"
+                    (click)="discard(save_status)"
                     [disabled]="!dirty().length"
                 >
                     Discard

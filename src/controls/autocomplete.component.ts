@@ -165,6 +165,11 @@ export class AutocompleteTriggerDirective<T = unknown> implements OnDestroy {
 
     public onKeydown(keyboard_event: Event) {
         const event = keyboard_event as KeyboardEvent;
+        if (event.isComposing) {
+            // Escape cancels composition without dismissing the enclosing dialog.
+            if (event.key === 'Escape') event.stopPropagation();
+            return;
+        }
         if (event.key === 'Escape' && this.opened()) {
             event.preventDefault();
             event.stopPropagation();

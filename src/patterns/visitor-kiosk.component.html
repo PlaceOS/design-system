@@ -1,8 +1,14 @@
 @if (warning()) {
     <app-icon class="badge">timer</app-icon>
     <h2>Still there?</h2>
-    <p>For your privacy, this session will clear in 15 seconds.</p>
-    <button #focus btn class="primary" (click)="resume()">
+    <p id="visitor-timeout">{{ timeout_message }}</p>
+    <button
+        #focus
+        btn
+        class="primary"
+        aria-describedby="visitor-timeout"
+        (click)="resume()"
+    >
         Continue visit
     </button>
     <button btn (click)="goTo('code')">Start over</button>

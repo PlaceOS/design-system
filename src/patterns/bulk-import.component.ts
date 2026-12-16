@@ -122,7 +122,7 @@ export class BulkImportComponent implements OnDestroy {
     protected readonly errors = computed(() => {
         const taken = this.rows().filter(
             (row) =>
-                row.number !== this.editing() &&
+                (row.imported || row.number < this.editing()) &&
                 !Object.keys(row.errors).length,
         );
         return validateRoom(
@@ -247,7 +247,7 @@ export class BulkImportComponent implements OnDestroy {
     protected save() {
         this.fields().markAsTouched();
         if (this.fields().invalid()) {
-            focusFirstInvalid(this.fields);
+            focusFirstInvalid(this.fields, this._injector);
             return;
         }
         const file = this.file();

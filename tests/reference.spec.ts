@@ -9,10 +9,14 @@ test('cancel restores the last save and leaves the preview switch alone', async 
     const name = page.getByLabel('Room name');
     const display = page.getByLabel('Display');
     const save = page.getByRole('button', { name: 'Save changes' });
+    const seats = page.getByRole('spinbutton', { name: 'Seats' });
+    await seats.fill('0');
     await name.fill('  ');
-    await save.click();
+    await name.press('Enter');
+    await expect(seats).toHaveAttribute('aria-invalid', 'true');
     await expect(name).toBeFocused();
     await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await seats.fill('8');
     await name.fill('Jacaranda');
     await display.uncheck();
     await save.click();
@@ -519,8 +523,13 @@ test('autocomplete selects a room locally and navigation is explicit', async ({
     const field = page.getByRole('combobox', { name: 'Meeting room' });
     await field.fill('unavailable room');
     await expect(page.getByText('No rooms found')).toBeVisible();
+    await expect(
+        page.getByRole('status').filter({ hasText: 'No matching rooms' }),
+    ).toBeAttached();
     await field.fill('level 3');
     await field.press('ArrowDown');
+    await field.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+    await expect(field).toHaveValue('level 3');
     await field.press('Enter');
     await expect(field).toHaveValue('Banksia');
     await expect(field).toHaveAttribute('aria-expanded', 'false');
@@ -916,7 +925,9 @@ test('a failed attachment can be retried independently of a cancelled upload', a
         page.getByRole('button', { name, exact: true });
     const fail = page.getByRole('switch', { name: 'Fail next upload' });
     await fail.check();
+    await page.clock.pauseAt(new Date(Date.now() + 60000));
     await button('Try sample files').click();
+    await page.clock.runFor(32);
     await expect(fail).not.toBeChecked();
     await page.clock.runFor(2600);
     await expect(page.getByRole('alert')).toContainText('Meeting agenda.txt');
@@ -925,10 +936,17 @@ test('a failed attachment can be retried independently of a cancelled upload', a
     });
     await expect(progress).toBeVisible();
     await button('Cancel upload of North Tower rooms.csv').click();
+    await page.clock.runFor(32);
     await expect(progress).toBeHidden();
-    await button('Retry upload of Meeting agenda.txt').click();
+    await button('Retry upload of Meeting agenda.txt').press('Enter');
+    await page.clock.runFor(32);
+    await expect(button('Cancel upload of Meeting agenda.txt')).toBeFocused();
     await page.clock.runFor(4300);
+    await page.clock.resume();
     await expect(page.getByRole('status')).toContainText('1 attached');
+    await expect(
+        page.getByRole('link', { name: 'Download Meeting agenda.txt' }),
+    ).toBeFocused();
     await button('Retry upload of North Tower rooms.csv').click();
     await page.clock.runFor(4300);
     await expect(page.getByRole('status')).toContainText('2 attached');
@@ -979,6 +997,8 @@ test('a mixed file drop keeps valid files and reports size, type, empty and dupl
         'Meeting notes',
     );
     await page.getByRole('button', { name: 'Remove notes.txt' }).click();
+    await expect(alert).toContainText('notes.zip is not a supported file type');
+    await expect(alert).not.toContainText('already in the list');
     const choose = page.getByRole('button', { name: 'Choose files' });
     await expect(choose).toBeFocused();
     const picker = page.waitForEvent('filechooser');
@@ -1015,8 +1035,16 @@ test('a directory invitation grants its selected role only after acceptance', as
     await person.fill('Jordan.Lee@example.com');
     await create.click();
     await expect(dialog.getByRole('alert')).toContainText('already pending');
+    await expect(person).toBeFocused();
     await person.fill('Priya');
     await expect(page.getByRole('option', { name: /Priya Rao/ })).toBeVisible();
+    await person.dispatchEvent('keydown', {
+        key: 'Escape',
+        code: 'Escape',
+        keyCode: 27,
+        isComposing: true,
+    });
+    await expect(person).toHaveValue('Priya');
     await person.press('ArrowDown');
     await person.press('Enter');
     await expect(person).toHaveValue('priya.rao@example.com');
@@ -1285,8 +1313,12 @@ test('building defaults are staged, and equal room values remain explicit overri
     await expect(duration).toHaveAccessibleDescription(/Inherited/);
     await expect(page.getByText('2 unsaved changes')).toBeVisible();
     await expect(page.getByText('Sam Davis')).toBeHidden();
-    await button('Save changes').click();
-    await expect(page.getByText('Room settings saved locally')).toBeVisible();
+    await button('Save changes').press('Enter');
+    await expect(
+        page
+            .getByRole('status')
+            .filter({ hasText: 'Room settings saved locally' }),
+    ).toBeFocused();
     await duration.click();
     await page.getByRole('option', { name: '30 minutes' }).click();
     await expect(duration).toHaveAccessibleDescription(/Override/);
@@ -1401,6 +1433,7 @@ test('room scenes update available devices and skip disconnected blinds', async 
     await expect(scene).toHaveAttribute('aria-pressed', 'false');
     await page.getByRole('button', { name: 'Reconnect' }).click();
     await expect(blinds).toBeEnabled();
+    await expect(blinds).toBeFocused();
     await scene.click();
     await expect(blinds).toHaveValue('0');
     await expect(scene).toHaveAttribute('aria-pressed', 'true');
@@ -1414,28 +1447,63 @@ test('room scenes update available devices and skip disconnected blinds', async 
 test('a failed command restores the confirmed value and retries only that device', async ({
     page,
 }) => {
+    await page.clock.install();
     await page.goto('/#room-controls');
+    await page.clock.pauseAt(new Date(Date.now() + 60000));
     const volume = page.getByRole('slider', { name: 'Volume' });
     const pending = page.getByRole('progressbar', { name: 'Updating Audio' });
     const target = page.getByRole('status', { name: 'Target temperature' });
     await volume.press('ArrowRight');
+    await page.clock.runFor(32);
     await expect(pending).toBeVisible();
+    await page.clock.runFor(900);
     await expect(pending).toBeHidden();
     await page.getByRole('switch', { name: 'Fail next command' }).check();
     await volume.press('ArrowRight');
     await volume.press('ArrowRight');
     await expect(volume).toHaveValue('43');
     await page.getByRole('button', { name: 'Increase temperature' }).click();
+    await page.clock.runFor(900);
     await expect(page.getByRole('alert')).toContainText(
-        'Audio did not respond',
+        'Audio rejected the command',
     );
     await expect(volume).toHaveValue('41');
     await page.getByRole('button', { name: 'Retry' }).click();
+    await page.clock.runFor(32);
     await expect(pending).toBeVisible();
+    await expect(volume).toBeFocused();
+    await page.clock.runFor(900);
     await expect(pending).toBeHidden();
     await expect(volume).toHaveValue('43');
     await expect(target).toHaveText('22.5°C');
     await expect(page.getByRole('alert')).toBeHidden();
+});
+
+test('a failed power change closes the disabled input menu', async ({
+    page,
+}) => {
+    await page.clock.install();
+    await page.goto('/#room-controls');
+    const power = page.getByRole('switch', { name: 'Display power' });
+    const source = page.getByRole('combobox', { name: 'Input source' });
+    await page.clock.pauseAt(new Date(Date.now() + 60000));
+    await power.uncheck();
+    await page.clock.runFor(900);
+    await page.getByRole('switch', { name: 'Fail next command' }).check();
+    await power.check();
+    await page.clock.runFor(32);
+    await source.click();
+    await page.clock.runFor(32);
+    await expect(page.getByRole('option', { name: 'Room PC' })).toBeVisible();
+    await page.clock.runFor(900);
+    await expect(source).toBeDisabled();
+    await expect(source).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('option', { name: 'Room PC' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Retry' }).press('Enter');
+    await page.clock.runFor(32);
+    await expect(power).toBeFocused();
+    await page.clock.runFor(900);
+    await expect(source).toHaveText('Wireless');
 });
 
 test('a walk-up booking updates signage and stops before the next reservation', async ({
@@ -1483,22 +1551,80 @@ test('visitor kiosk clears a visit on timeout, completion and screen changes', a
     for (const key of '2468') await button(key).click();
     await button('Continue').click();
     await expect(page.getByText(/Meeting with Sam/)).toBeVisible();
-    await page.clock.fastForward(45100);
+    await page.clock.fastForward(40100);
+    await expect(button('Continue visit')).toHaveAccessibleDescription(
+        /20 seconds/,
+    );
     await expect(page.getByText(/Meeting with Sam/)).toBeHidden();
     await button('Continue visit').click();
     await expect(button('Check in')).toBeVisible();
-    await page.clock.fastForward(60100);
+    const trigger = page.getByRole('button', { name: /Open global search/i });
+    const search = page.getByRole('dialog').getByRole('combobox');
+    await page.keyboard.press('Control+k');
+    await expect(search).toBeFocused();
+    await page.clock.fastForward(40100);
+    await expect(page.locator('#visitor-timeout')).toBeVisible();
+    await expect(
+        page.locator('[aria-live="assertive"]:not([aria-hidden="true"] *)'),
+    ).toContainText('20 seconds');
+    await expect(search).toBeFocused();
+    await page.clock.fastForward(20100);
     await expect(code).toHaveValue('');
+    await expect(search).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
     await code.fill('2468');
     await button('Continue').click();
     await button('Check in').click();
     await expect(button('Finish')).toBeVisible();
+    await trigger.click();
+    await expect(search).toBeFocused();
     await page.clock.fastForward(8100);
+    await expect(code).toBeAttached();
+    await expect(search).toBeFocused();
+    await page.keyboard.press('Escape');
     await expect(code).toHaveValue('');
     await code.fill('24');
     await button('Room panel').click();
     await button('Visitor kiosk').click();
     await expect(code).toHaveValue('');
+});
+
+test('Escape restores Search when the kiosk warning removes the opener in the same frame', async ({
+    page,
+}) => {
+    await page.clock.install();
+    await page.goto('/#kiosks');
+    await page.getByRole('button', { name: 'Visitor kiosk' }).click();
+    await page.clock.pauseAt(new Date(Date.now() + 60000));
+    const code = page.getByLabel('Enter your visitor code');
+    await code.fill('24');
+    await expect(code).toBeFocused();
+
+    // Queue Escape after the warning timer, before Angular renders the warning.
+    await page.evaluate(() => {
+        setTimeout(() => {
+            document.activeElement?.dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    key: 'Escape',
+                    keyCode: 27,
+                    bubbles: true,
+                    cancelable: true,
+                }),
+            );
+        }, 40000);
+    });
+    await page.keyboard.press('Control+k');
+    await page.clock.runFor(64);
+    const search = page.getByRole('dialog').getByRole('combobox');
+    await expect(search).toBeFocused();
+    await page.clock.fastForward(40000);
+    await page.clock.runFor(64);
+    await expect(page.locator('#visitor-timeout')).toBeVisible();
+    await expect(search).toHaveCount(0);
+    await expect(
+        page.getByRole('button', { name: /Open global search/i }),
+    ).toBeFocused();
 });
 
 test('lobby signage can pause, advance and resume with reduced motion', async ({
@@ -1639,9 +1765,19 @@ test('accessibility walkthrough links errors to the field and keeps focus after 
         name: 'Save preferences',
         exact: true,
     });
+    await name.evaluate((el) => {
+        el.addEventListener(
+            'focus',
+            () => {
+                el.dataset.invalidAtFocus =
+                    el.getAttribute('aria-invalid') ?? '';
+            },
+            { once: true },
+        );
+    });
     await save.click();
     await expect(name).toBeFocused();
-    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(name).toHaveAttribute('data-invalid-at-focus', 'true');
     await expect(name).toHaveAccessibleDescription('Enter a display name.');
 
     await name.fill('Morgan');
@@ -2082,8 +2218,12 @@ test('a missing display reply is reconciled once and an interrupted reconnect ca
     await expect(page.getByRole('status')).toContainText(
         'Display confirmed off.',
     );
-    await power.click();
+    await power.press('Space');
     await expect(page.getByText(/Waiting for the display/)).toBeVisible();
+    await expect(power).toBeFocused();
+    await expect(power).toBeDisabled();
+    await page.keyboard.press('Space');
+    await expect(power).toBeChecked();
     await page.getByRole('button', { name: /^Disconnect/ }).click();
     await page.clock.fastForward(1400);
     await expect(power).toBeHidden();
@@ -2113,7 +2253,10 @@ test('live booking updates merge untouched fields and preserve the cursor in a d
     await expect(title).toHaveValue('Q3 Planning session');
     await expect(setup).toHaveValue('Two tables of four');
     await expect(saved).toContainText('Quarterly planning');
-    await page.getByRole('button', { name: 'Save booking' }).click();
+    await page.getByRole('button', { name: 'Save booking' }).press('Enter');
+    await expect(
+        page.getByText('All changes saved', { exact: true }),
+    ).toBeFocused();
     await expect(saved).toContainText('Q3 Planning session');
     await expect(saved).toContainText('Two tables of four');
     await expect(saved).toContainText('Version 3');
@@ -2344,6 +2487,49 @@ test('a background export completes without taking focus and stays downloadable 
     expect(rows.every((row) => row.split(',')[1] === 'North Tower')).toBe(true);
 });
 
+test('cancelling both exports also stops a queued job promoted in the same frame', async ({
+    page,
+}) => {
+    await page.goto('/#jobs');
+    await page.getByRole('button', { name: 'Start export' }).click();
+    await page.getByRole('combobox', { name: 'Building' }).click();
+    await page.getByRole('option', { name: 'South Tower' }).click();
+    await page.getByRole('button', { name: 'Queue export' }).click();
+    const cancel = page.getByRole('button', { name: /Cancel .* export/ });
+    await expect(cancel).toHaveCount(2);
+    await cancel.evaluateAll((buttons: HTMLButtonElement[]) =>
+        buttons.forEach((button) => button.click()),
+    );
+    await expect(
+        page.getByRole('article').filter({ hasText: 'Cancelled' }),
+    ).toHaveCount(2);
+});
+
+test('two resumes in one frame cannot leave an export running after reset', async ({
+    page,
+}) => {
+    await page.clock.install();
+    await page.goto('/#jobs');
+    const button = (name: string) =>
+        page.getByRole('button', { name, exact: true });
+    await button('Start export').click();
+    await page.clock.fastForward(2600);
+    await button('Pause All buildings export').click();
+    // The old Resume button can still dispatch a second click before Angular renders.
+    await button('Resume All buildings export').evaluate(
+        (el: HTMLButtonElement) => {
+            el.click();
+            el.click();
+        },
+    );
+    await button('Reset').click();
+    await page.goto('/#tables');
+    await page.clock.runFor(15000);
+    await expect(page.getByText('All buildings export is ready.')).toHaveCount(
+        0,
+    );
+});
+
 test('pausing runs the next export and cancelling it restores the first checkpoint', async ({
     page,
 }) => {
@@ -2422,6 +2608,25 @@ test('an export failure survives page changes and retry completes only the remai
     await expect(button('Start export')).toBeEnabled();
 });
 
+test('correcting an earlier import row moves a duplicate error to the later row', async ({
+    page,
+}) => {
+    await page.goto('/#imports');
+    await page.getByLabel('Room file').setInputFiles({
+        name: 'rooms.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(
+            'Room,Building,Floor,Seats,Status\nAcacia,North Tower,1,0,Available\nAcacia,North Tower,2,4,Available',
+        ),
+    });
+    await page.getByRole('button', { name: 'Edit row 2' }).click();
+    await page.getByRole('textbox', { name: 'Seats' }).fill('6');
+    await page.getByRole('button', { name: 'Apply changes' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit row 3' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Duplicate room name');
+});
+
 test('partial room imports keep successful rows and export corrections exactly once', async ({
     page,
 }) => {
@@ -2486,6 +2691,9 @@ test('bulk column matching requires unique sources and preserves edits on mobile
     await expect(
         page.getByRole('button', { name: /4 of 5 matched/ }),
     ).toBeVisible();
+    await expect(
+        page.getByRole('combobox', { name: 'Room', exact: true }),
+    ).toHaveAttribute('aria-invalid', 'true');
     await match('Room', 'Seats');
     await expect(table).toBeHidden();
     await match('Room', 'Name');
@@ -2611,21 +2819,29 @@ test('permanent deletion names the search, focuses the safe choice and cannot be
     page,
 }) => {
     await page.setViewportSize({ width: 320, height: 740 });
+    await page.clock.install();
     await page.goto('/#recovery');
     const button = (name: string) =>
         page.getByRole('button', { name, exact: true });
     await button('Touch').click();
+    await page.clock.pauseAt(new Date(Date.now() + 60000));
     await button('Delete Focus rooms').click();
+    await page.clock.runFor(32);
     const trigger = button('Permanently delete Focus rooms');
     await trigger.click();
+    await page.clock.runFor(32);
     await expect(
         page.getByRole('dialog', { name: /Focus rooms/ }),
     ).toHaveAccessibleDescription(/cannot restore/);
     await expect(button('Keep search')).toBeFocused();
     await page.keyboard.press('Escape');
+    await page.clock.runFor(32);
     await expect(trigger).toBeFocused();
+    await expect(button('Undo')).toBeVisible();
     await trigger.click();
+    await page.clock.runFor(32);
     await button('Delete permanently').click();
+    await page.clock.runFor(300);
     await expect(
         page.getByRole('heading', { name: /Recently deleted/ }),
     ).toBeFocused();

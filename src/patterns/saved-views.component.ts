@@ -198,7 +198,7 @@ export class SavedViewsComponent implements OnDestroy {
     protected save() {
         this.fields().markAsTouched();
         if (this.fields().invalid()) {
-            focusFirstInvalid(this.fields);
+            focusFirstInvalid(this.fields, this._injector);
             return;
         }
         const { name, favourite, home } = this.draft();

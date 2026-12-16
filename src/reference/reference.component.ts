@@ -378,6 +378,8 @@ export class ReferenceComponent {
     protected readonly density = signal(1);
     private readonly _dialog = inject(Dialog);
     private readonly _injector = inject(Injector);
+    private readonly _search_button =
+        viewChild.required<ElementRef<HTMLButtonElement>>('search_button');
     private readonly _nav_button =
         viewChild.required<ElementRef<HTMLButtonElement>>('nav_button');
     private readonly _content =
@@ -437,6 +439,7 @@ export class ReferenceComponent {
     protected openSearch() {
         if (this._dialog.openDialogs.length) return;
         this.open_nav.set(false);
+        const opener = document.activeElement;
         this._search_dialog = this._dialog.open(this._palette(), {
             ariaLabel: 'Command palette',
             // Keep the input in place as the number of results changes.
@@ -447,9 +450,20 @@ export class ReferenceComponent {
             maxWidth: '94vw',
             autoFocus: 'input',
         });
-        this._search_dialog.closed.subscribe(
-            () => (this._search_dialog = undefined),
-        );
+        this._search_dialog.closed.subscribe(() => {
+            this._search_dialog = undefined;
+            // A kiosk timeout can remove the opener in the same render.
+            afterNextRender(
+                () => {
+                    if (
+                        !opener?.isConnected &&
+                        document.activeElement === document.body
+                    )
+                        this._search_button().nativeElement.focus();
+                },
+                { injector: this._injector },
+            );
+        });
     }
 
     protected closeSearch() {

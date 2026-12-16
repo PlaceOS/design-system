@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
     afterNextRender,
     Component,
@@ -19,6 +20,8 @@ type Step = 'code' | 'review' | 'done';
     styleUrl: './visitor-kiosk.component.css',
 })
 export class VisitorKioskComponent implements OnDestroy {
+    private readonly _announcer = inject(LiveAnnouncer);
+    private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly _injector = inject(Injector);
     private readonly _focus = viewChild<ElementRef<HTMLElement>>('focus');
     private _warning_timer?: ReturnType<typeof setTimeout>;
@@ -41,6 +44,8 @@ export class VisitorKioskComponent implements OnDestroy {
     protected readonly code = signal('');
     protected readonly invalid = signal(false);
     protected readonly warning = signal(false);
+    protected readonly timeout_message =
+        'For your privacy, this session will clear in 20 seconds.';
 
     public ngOnDestroy() {
         this._stopTimers();
@@ -65,12 +70,12 @@ export class VisitorKioskComponent implements OnDestroy {
         this.invalid.set(!valid);
     }
 
-    protected goTo(step: Step) {
+    protected goTo(step: Step, focus = true) {
         this.code.set('');
         this.invalid.set(false);
         this.warning.set(false);
         this.step.set(step);
-        this._focusStep();
+        if (focus) this._focusStep();
         this._trackIdle();
     }
 
@@ -78,6 +83,10 @@ export class VisitorKioskComponent implements OnDestroy {
         this.warning.set(false);
         this._focusStep();
         this._trackIdle();
+    }
+
+    private _hasFocus() {
+        return this._host.nativeElement.contains(document.activeElement);
     }
 
     private _focusStep() {
@@ -94,13 +103,26 @@ export class VisitorKioskComponent implements OnDestroy {
     private _trackIdle() {
         this._stopTimers();
         if (this.step() === 'done') {
-            this._reset_timer = setTimeout(() => this.goTo('code'), 8000);
+            this._reset_timer = setTimeout(
+                () => this.goTo('code', this._hasFocus()),
+                8000,
+            );
         } else if (this.step() === 'review' || this.code()) {
             this._warning_timer = setTimeout(() => {
                 this.warning.set(true);
-                this._focusStep();
-            }, 45000);
-            this._reset_timer = setTimeout(() => this.goTo('code'), 60000);
+                if (this._hasFocus()) this._focusStep();
+                // A dialog hides the kiosk from assistive technology.
+                else
+                    this._announcer.announce(
+                        this.timeout_message,
+                        'assertive',
+                        5000,
+                    );
+            }, 40000);
+            this._reset_timer = setTimeout(
+                () => this.goTo('code', this._hasFocus()),
+                60000,
+            );
         }
     }
 }

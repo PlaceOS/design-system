@@ -3,6 +3,7 @@ import {
     Component,
     DestroyRef,
     inject,
+    Injector,
     input,
     signal,
 } from '@angular/core';
@@ -50,6 +51,7 @@ const PAIRS = [
     styleUrl: './accessibility.component.css',
 })
 export class AccessibilityComponent {
+    private readonly _injector = inject(Injector);
     public readonly dark = input.required<boolean>();
     protected readonly sizes = [100, 150, 200];
     protected readonly size = signal(100);
@@ -92,7 +94,7 @@ export class AccessibilityComponent {
     protected save() {
         this.fields().markAsTouched();
         if (this.fields().invalid()) {
-            focusFirstInvalid(this.fields);
+            focusFirstInvalid(this.fields, this._injector);
             return;
         }
         const { name, captions, route } = this.draft();

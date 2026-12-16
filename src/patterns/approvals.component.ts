@@ -238,7 +238,7 @@ export class ApprovalsComponent implements OnDestroy {
     protected submit() {
         this.fields().markAsTouched();
         if (this.fields().invalid()) {
-            focusFirstInvalid(this.fields);
+            focusFirstInvalid(this.fields, this._injector);
             return;
         }
         if (this.unchanged()) return;

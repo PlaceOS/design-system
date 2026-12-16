@@ -173,6 +173,9 @@ export class SelectComponent<T = unknown>
     );
 
     constructor() {
+        afterRenderEffect(() => {
+            if (this.opened() && this.is_disabled()) this.close();
+        });
         // A combobox does not take its name from its text, so use the
         // placeholder when the page gives the select no label
         afterRenderEffect(() => {
@@ -218,6 +221,7 @@ export class SelectComponent<T = unknown>
     }
 
     public pick(option: OptionComponent) {
+        if (this.is_disabled()) return;
         const option_value = option.value();
         if (this.multiple()) {
             const value: unknown = this.value();
