@@ -398,6 +398,17 @@ app-option[aria-selected='true'] {
     max-height: 90dvh;
     overflow: auto;
 }
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes rise {
+    from {
+        opacity: 0;
+        translate: 0 5px;
+    }
+}
 @keyframes appear {
     from {
         opacity: 0;
@@ -552,11 +563,11 @@ app-option[aria-selected='true'] {
     pointer-events: none;
 }
 .toast-enter {
-    animation: toast-in var(--menu-enter);
+    animation: toast-in var(--navigate);
 }
 .toast-leave {
     interactivity: inert;
-    animation: toast-in var(--hover) reverse;
+    animation: toast-in var(--navigate) reverse;
 }
 @supports not (interactivity: inert) {
     .toast-leave button {
@@ -680,17 +691,60 @@ app-option[aria-selected='true'] {
     font-size: var(--control-text);
     font-weight: 500;
     color: var(--muted);
-    transition:
-        color var(--hover),
-        border-color var(--hover);
+    position: relative;
+    transition: color var(--hover);
 }
 .placeos-ui .tabs .tab:hover {
     background: var(--inset);
 }
 .placeos-ui .tabs [aria-selected='true'] {
     color: var(--accent);
-    border-color: var(--primary);
+}
+.placeos-ui .tabs [aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -3px;
+    border-bottom: 3px solid var(--primary);
+    transform-origin: left;
+    animation: tab-slide var(--navigate);
+}
+@keyframes tab-slide {
+    from {
+        transform: translateX(var(--tab-offset, 0px))
+            scaleX(var(--tab-scale, 1));
+    }
 }
 .placeos-ui .tabs .tab:focus-visible {
     outline-offset: -3px;
+}
+
+/* Collapse the row without leaving hidden controls in the tab order. */
+.fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--layout);
+}
+/* Validation can focus a field on the same render that reveals it. */
+.fold:focus-within {
+    transition: none;
+}
+.fold[inert] {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+        grid-template-rows var(--layout),
+        visibility var(--layout);
+}
+.fold > div {
+    min-height: 0;
+    overflow: clip;
+}
+[aria-expanded] .chevron {
+    transition: rotate var(--layout);
+}
+[aria-expanded='true'] .chevron {
+    rotate: 90deg;
+}
+[role='tabpanel'] > * {
+    animation: fade var(--hover);
 }

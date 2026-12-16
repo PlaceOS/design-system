@@ -92,6 +92,7 @@ export class WorkflowsComponent implements OnDestroy {
     protected readonly platforms = ['Microsoft Teams', 'Google Meet', 'Zoom'];
     protected readonly steps = ['Details', 'Services', 'Review'] as const;
     protected readonly step = signal(0);
+    protected readonly direction = signal<'forward' | 'back' | null>(null);
     protected readonly editing = signal(false);
     protected readonly attempted = signal(false);
 
@@ -215,6 +216,7 @@ export class WorkflowsComponent implements OnDestroy {
     }
 
     private show(step: number) {
+        this.direction.set(step < this.step() ? 'back' : 'forward');
         this.step.set(step);
         this.attempted.set(false);
         afterNextRender(() => this._heading().nativeElement.focus(), {

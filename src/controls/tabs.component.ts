@@ -57,14 +57,30 @@ export class TabsComponent {
     public readonly label = input<string | null>(null);
 
     constructor() {
+        let previous: HTMLElement | undefined;
         // Scroll the row only. `scrollIntoView` would also scroll the page.
         afterRenderEffect(() => {
             const row = this._element.nativeElement;
             const tab =
-                row.querySelectorAll('[role=tab]')[this.selectedIndex()];
+                row.querySelectorAll<HTMLElement>('[role=tab]')[
+                    this.selectedIndex()
+                ];
             if (!tab) return;
             const row_box = row.getBoundingClientRect();
             const tab_box = tab.getBoundingClientRect();
+            // Slide the underline from the previous tab, even for unequal labels.
+            const from = previous?.getBoundingClientRect();
+            previous = tab;
+            if (from?.width && tab_box.width) {
+                tab.style.setProperty(
+                    '--tab-offset',
+                    from.left - tab_box.left + 'px',
+                );
+                tab.style.setProperty(
+                    '--tab-scale',
+                    String(from.width / tab_box.width),
+                );
+            }
             row.scrollLeft +=
                 Math.min(0, tab_box.left - row_box.left) +
                 Math.max(0, tab_box.right - row_box.right);

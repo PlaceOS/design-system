@@ -96,6 +96,7 @@ export class DashboardComponent {
 
     protected finish(save: boolean) {
         if (save) this._saved.set(this.layout());
+        this.stopMotion();
         this._draft.set(null);
         this.announcement.set(
             save ? 'Layout saved.' : 'Layout changes cancelled.',
@@ -106,7 +107,7 @@ export class DashboardComponent {
     }
 
     protected reset() {
-        this._draft.set(this._defaults());
+        this.arrange(this._defaults());
         this.announcement.set('Default layout restored. Save to keep it.');
     }
 
@@ -122,13 +123,14 @@ export class DashboardComponent {
 
     protected remove(index: number) {
         const tiles = this.layout();
-        this._draft.set(tiles.filter((_, i) => i !== index));
+        const remaining = tiles.filter((_, i) => i !== index);
+        this.focusTile(Math.min(index, remaining.length - 1));
+        this.arrange(remaining);
         this.announcement.set(tiles[index].widget.name() + ' removed.');
-        this.focusTile(Math.min(index, this.layout().length - 1));
     }
 
     protected resize(target: Tile, width: Width) {
-        this._draft.set(
+        this.arrange(
             this.layout().map((tile) =>
                 tile === target ? { ...tile, width } : tile,
             ),
@@ -139,11 +141,65 @@ export class DashboardComponent {
         const tiles = this.layout().slice();
         if (from === to || to < 0 || to >= tiles.length) return;
         moveItemInArray(tiles, from, to);
-        this._draft.set(tiles);
+        if (keyboard) {
+            // Focus the final position before starting the animation.
+            this.focusTile(to, to > from ? 'later' : 'earlier');
+            this.arrange(tiles);
+        } else {
+            // CDK already moved the preview to the drop target.
+            this._draft.set(tiles);
+        }
         this.announcement.set(
             `${tiles[to].widget.name()} moved to position ${to + 1} of ${tiles.length}.`,
         );
-        if (keyboard) this.focusTile(to, to > from ? 'later' : 'earlier');
+    }
+
+    protected stopMotion() {
+        for (const tile of this._tiles())
+            tile.nativeElement.classList.remove('moving');
+    }
+
+    // Measure only on a layout edit. Board offsets do not change when focus scrolls.
+    private arrange(tiles: Tile[]) {
+        this.stopMotion();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            this._draft.set(tiles);
+            return;
+        }
+        const before = this._tiles().map(({ nativeElement: el }) => ({
+            el,
+            x: el.offsetLeft,
+            y: el.offsetTop,
+            width: el.offsetWidth,
+        }));
+        this._draft.set(tiles);
+        afterNextRender(
+            () => {
+                if (this._draft() !== tiles) return;
+                const changes = before
+                    // A quick Tab must scroll to the final position of the focused tile.
+                    .filter(
+                        ({ el }) =>
+                            el.isConnected &&
+                            !el.contains(document.activeElement),
+                    )
+                    .map(({ el, x, y, width }) => ({
+                        el,
+                        dx: x - el.offsetLeft,
+                        dy: y - el.offsetTop,
+                        scale: width / (el.offsetWidth || 1),
+                    }));
+                for (const { el, dx, dy, scale } of changes) {
+                    if (!dx && !dy && scale === 1) continue;
+                    el.style.setProperty(
+                        '--from',
+                        `translate(${dx}px, ${dy}px) scaleX(${scale})`,
+                    );
+                    el.classList.add('moving');
+                }
+            },
+            { injector: this._injector },
+        );
     }
 
     private focusTile(index: number, direction?: 'earlier' | 'later') {
@@ -155,7 +211,18 @@ export class DashboardComponent {
                     tile?.querySelector<HTMLButtonElement>(
                         `.${direction}:enabled`,
                     );
-                (button || tile || this._add()?.nativeElement)?.focus();
+                if (!tile) return this._add()?.nativeElement.focus();
+                (button || tile).focus({ preventScroll: true });
+                // A tall tile can fit behind the sticky toolbar. Keep its controls visible.
+                const tools = tile.querySelector('.tools');
+                if (!tools) return;
+                const box = tools.getBoundingClientRect();
+                if (
+                    box.top <
+                        parseFloat(getComputedStyle(tools).scrollMarginTop) ||
+                    box.bottom > window.innerHeight
+                )
+                    tools.scrollIntoView({ block: 'start' });
             },
             { injector: this._injector },
         );

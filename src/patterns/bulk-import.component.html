@@ -66,56 +66,64 @@
                 aria-controls="room-mapping"
                 (click)="mapping.set(!mapping())"
             >
-                <app-icon>{{
-                    mapping() ? 'expand_more' : 'chevron_right'
-                }}</app-icon
-                >Match columns
+                <app-icon class="chevron" name="chevron_right" />Match columns
                 <span class="row" [class.missing]="!complete()"
                     ><app-icon>{{ complete() ? 'check' : 'warning' }}</app-icon
                     >{{ matched() }} of {{ columns.length }} matched</span
                 >
             </button>
-            <div id="room-mapping" [hidden]="!mapping()">
-                <p>
-                    Select a different source column for each field. The first
-                    row shows a sample value.
-                </p>
-                <div class="mapping">
-                    @for (column of columns; track column.key) {
-                        @let index = data.mapping[column.key];
-                        <div>
-                            <span class="field-label" [id]="'map-' + column.key"
-                                >{{ column.label }}
-                                <span aria-hidden="true">*</span></span
-                            >
-                            <app-form-field>
-                                <app-select
-                                    [attr.aria-labelledby]="'map-' + column.key"
-                                    aria-required="true"
-                                    [attr.aria-invalid]="index < 0"
-                                    [value]="index"
-                                    (valueChange)="match(column.key, $event)"
-                                >
-                                    <app-option [value]="-1"
-                                        >Choose column</app-option
+            <div class="fold" [inert]="!mapping()">
+                <div>
+                    <div id="room-mapping">
+                        <p>
+                            Select a different source column for each field. The
+                            first row shows a sample value.
+                        </p>
+                        <div class="mapping">
+                            @for (column of columns; track column.key) {
+                                @let index = data.mapping[column.key];
+                                <div>
+                                    <span
+                                        class="field-label"
+                                        [id]="'map-' + column.key"
+                                        >{{ column.label }}
+                                        <span aria-hidden="true">*</span></span
                                     >
-                                    @for (
-                                        header of data.headers;
-                                        track $index
-                                    ) {
-                                        <app-option [value]="$index">{{
-                                            header
-                                        }}</app-option>
-                                    }
-                                </app-select>
-                            </app-form-field>
-                            <small>{{
-                                index < 0
-                                    ? 'Not matched'
-                                    : data.rows[0][index] || 'Empty cell'
-                            }}</small>
+                                    <app-form-field>
+                                        <app-select
+                                            [attr.aria-labelledby]="
+                                                'map-' + column.key
+                                            "
+                                            aria-required="true"
+                                            [attr.aria-invalid]="index < 0"
+                                            [value]="index"
+                                            (valueChange)="
+                                                match(column.key, $event)
+                                            "
+                                        >
+                                            <app-option [value]="-1"
+                                                >Choose column</app-option
+                                            >
+                                            @for (
+                                                header of data.headers;
+                                                track $index
+                                            ) {
+                                                <app-option [value]="$index">{{
+                                                    header
+                                                }}</app-option>
+                                            }
+                                        </app-select>
+                                    </app-form-field>
+                                    <small>{{
+                                        index < 0
+                                            ? 'Not matched'
+                                            : data.rows[0][index] ||
+                                              'Empty cell'
+                                    }}</small>
+                                </div>
+                            }
                         </div>
-                    }
+                    </div>
                 </div>
             </div>
         }

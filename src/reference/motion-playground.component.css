@@ -1,0 +1,168 @@
+:host {
+    display: block;
+    container-type: inline-size;
+    margin-top: 12px;
+}
+.player {
+    position: sticky;
+    top: var(--header);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    overflow: clip;
+    background: var(--surface);
+    padding-block: 6px;
+    padding-inline-end: 4px;
+}
+.presets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 6px 0 18px;
+}
+.presets button {
+    scroll-margin-top: calc(var(--header) + var(--control-height) + 24px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+    min-height: var(--control-height);
+    padding: 10px 12px;
+    border: 1px solid var(--divider);
+    border-radius: var(--control-radius);
+    font: var(--font-label);
+    overflow-wrap: anywhere;
+}
+.presets span,
+.hint {
+    color: var(--muted);
+    font: var(--font-caption);
+}
+.presets button:hover {
+    background: var(--inset);
+}
+.presets [aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--tint);
+    border-color: currentColor;
+}
+.demo {
+    overflow: clip;
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+    background: var(--canvas);
+    padding: 20px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+}
+.curve {
+    color: var(--primary);
+    background: radial-gradient(circle, var(--divider) 1px, transparent 1px)
+        center/12px 12px;
+}
+svg {
+    display: block;
+    width: 100%;
+    fill: currentColor;
+}
+path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3px;
+    vector-effect: non-scaling-stroke;
+}
+.guide {
+    stroke: var(--rim);
+    stroke-width: 1px;
+    stroke-dasharray: 3 3;
+}
+.track {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--outline);
+    margin: 24px 12px;
+}
+.runner {
+    transform: translateX(100%);
+    animation: travel var(--timing);
+}
+.runner::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary);
+    left: -10px;
+    top: -8px;
+}
+@keyframes travel {
+    from {
+        transform: translateX(0);
+    }
+}
+.sample code {
+    font: var(--font-code);
+    overflow-wrap: anywhere;
+}
+.sample code:first-child {
+    display: block;
+    margin-bottom: 6px;
+}
+.sample p,
+.hint {
+    margin-top: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .player {
+        padding: 0;
+    }
+    .track {
+        display: none;
+    }
+}
+@media (forced-colors: active) {
+    .presets [aria-pressed='true'] {
+        text-decoration: underline;
+    }
+    .track {
+        forced-color-adjust: none;
+        background: GrayText;
+    }
+    .runner::after {
+        background: Highlight;
+    }
+    .curve {
+        color: CanvasText;
+    }
+    .guide {
+        stroke: GrayText;
+    }
+}
+@container (width < 620px) {
+    .presets {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .demo {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px;
+    }
+    .curve {
+        order: 1;
+        width: 86px;
+        justify-self: center;
+    }
+}
+
+@container (width < 370px) {
+    .presets button {
+        flex-direction: column;
+        align-items: start;
+    }
+}

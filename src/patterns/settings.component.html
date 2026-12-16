@@ -77,11 +77,10 @@
                                     aria-controls="advanced-buffer"
                                     (click)="advanced.set(!advanced())"
                                 >
-                                    <app-icon>{{
-                                        advanced()
-                                            ? 'expand_more'
-                                            : 'chevron_right'
-                                    }}</app-icon>
+                                    <app-icon
+                                        class="chevron"
+                                        name="chevron_right"
+                                    />
                                     Advanced overrides
                                     @if (!inherited) {
                                         <span class="count">1</span>

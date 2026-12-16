@@ -276,6 +276,12 @@ polyline {
 }
 .track div {
     height: 100%;
+    transform-origin: left;
+    transform: scaleX(var(--share));
+    transition: transform var(--chart);
+    @starting-style {
+        transform: scaleX(0);
+    }
     border-radius: inherit;
     background: var(--chart-2);
 }
@@ -450,4 +456,19 @@ header {
 }
 .rooms li + li {
     border-top: 1px solid var(--divider);
+}
+
+.metric strong {
+    animation: rise var(--chart);
+}
+polyline {
+    animation: draw-line var(--chart);
+}
+@keyframes draw-line {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0);
+    }
 }

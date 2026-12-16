@@ -120,7 +120,7 @@
     </footer>
     <div role="status">
         @if (outcome()) {
-            <div class="inline-alert">
+            <div animate.leave="message-leave" class="inline-alert">
                 <app-icon class="alert-icon">info</app-icon>
                 <span class="alert-message">{{ outcome() }}</span>
             </div>

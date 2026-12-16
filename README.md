@@ -30,7 +30,32 @@ Open [Elevation and motion](http://localhost:4300/#elevation). Use inset for
 form values and flat for content. Use raised for buttons and action menu
 triggers. The solid shadow is 2 px at rest and 3 px on hover. Select
 **Actions** to see a floating menu. Select **Open dialog** to see an
-elevated surface. Respect the system setting for reduced motion.
+elevated surface.
+
+Choose a timing under **Motion**. The graph shows time from left to right
+and progress from bottom to top. If reduced motion is off, the dot moves
+once. Select **Replay** to repeat it. With reduced motion on, compare the
+curves instead.
+
+Each timing token in the table combines a duration and an easing function.
+Load [tokens.css](tokens/tokens.css) and apply `.placeos-ui` to a parent.
+For example, use `transition: width var(--layout)` for the sidebar.
+
+| Token | Time | Use |
+| --- | --- | --- |
+| `--press` | 80 ms | Press a button |
+| `--hover` | 120 ms | Lift a button or fade in new search results |
+| `--menu-enter` | 160 ms | Open a menu or show bulk actions |
+| `--navigate` | 180 ms | Show a page, move a tab indicator or display a message |
+| `--layout` | 200 ms | Expand a section, move a widget or change a form step |
+| `--dialog-enter` | 200 ms | Open a dialog or drawer |
+| `--spring` | 230 ms | Change a selection or confirm success |
+| `--chart` | 300 ms | Show a chart or a new value |
+
+Update state immediately. Move focus as soon as the target renders.
+Do not wait for a transition to end. Reduced motion sets the durations
+to zero, so the browser can skip the transition. Keep unchanged results
+still while the user types.
 
 ## Icons
 

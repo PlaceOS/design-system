@@ -29,6 +29,7 @@ import {
 import { DiscoveryComponent } from '../patterns/discovery.component';
 import { downloadFile } from '../patterns/download';
 import messages from '../controls/messages.css' with { loader: 'text' };
+import { MotionPlaygroundComponent } from './motion-playground.component';
 import { NavigationComponent } from '../patterns/navigation.component';
 import { OverlaysComponent } from '../patterns/overlays.component';
 import { Overrides, PaletteComponent } from '../foundations/palette.component';
@@ -398,6 +399,7 @@ const PAGES = [
         IconComponent,
         RoomEditorComponent,
         RoomTableComponent,
+        MotionPlaygroundComponent,
         NavigationComponent,
         CommandPaletteComponent,
         DiscoveryComponent,
@@ -523,11 +525,11 @@ export class ReferenceComponent {
         });
         this._search_dialog.closed.subscribe(() => {
             this._search_dialog = undefined;
-            // A kiosk timeout can remove the opener in the same render.
+            // WebKit can leave focus on body after a click. A timeout can also remove the opener.
             afterNextRender(
                 () => {
                     if (
-                        !opener?.isConnected &&
+                        (opener === document.body || !opener?.isConnected) &&
                         document.activeElement === document.body
                     )
                         this._search_button().nativeElement.focus();
@@ -575,18 +577,6 @@ export class ReferenceComponent {
         ['Raised', 'Buttons and action menu triggers', '2 px · 3 px on hover'],
         ['Floating', 'Menus and popovers', '2 px edge · 8 px blur'],
         ['Elevated', 'Dialogs and drawers', '2 px edge · 24 px blur'],
-    ];
-    protected readonly motion = [
-        ['Press', '80 ms', 'Flatten the button.'],
-        ['Hover', '120 ms', 'Lift a button by 1 px.'],
-        ['Menu', '160 ms', 'Fade and scale the menu into place.'],
-        ['Dialog', '200 ms', 'Fade and scale into place.'],
-        ['Drawer', '200 ms', 'Slide in from the right.'],
-        [
-            'Selection',
-            '230 ms',
-            'Use a slight spring for switches and view changes.',
-        ],
     ];
     protected readonly query = signal('');
     protected readonly selected_icon = signal('meeting_room');

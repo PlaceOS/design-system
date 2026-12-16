@@ -40,6 +40,14 @@
     font-size: 13px;
 }
 @container (width > 680px) {
+    .sidebar {
+        transition: width var(--layout);
+        overflow: clip;
+        white-space: nowrap;
+    }
+    .sidebar :is(strong, span) {
+        animation: fade var(--hover);
+    }
     .collapsed .sidebar {
         width: 72px;
     }
@@ -181,6 +189,9 @@ dd,
     }
     .building button[btn] {
         display: inline-flex;
+    }
+    #building-links.open {
+        animation: rise var(--menu-enter);
     }
     #building-links:not(.open),
     .sidebar .collapse {

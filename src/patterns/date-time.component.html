@@ -214,7 +214,11 @@
         </section>
     </div>
     @if (applied()) {
-        <div class="inline-alert success" role="status">
+        <div
+            animate.leave="message-leave"
+            class="inline-alert success"
+            role="status"
+        >
             <app-icon class="alert-icon">check</app-icon>
             <span class="alert-message"
                 >Sample booking updated. {{ applied() }}</span

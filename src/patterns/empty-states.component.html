@@ -56,49 +56,56 @@
                             aria-controls="arrival-options"
                             (click)="expanded.set(!expanded())"
                         >
-                            <app-icon>{{
-                                expanded() ? 'expand_more' : 'chevron_right'
-                            }}</app-icon>
+                            <app-icon class="chevron" name="chevron_right" />
                             <span
                                 >Arrival options<small>{{
                                     summary() || 'Visitor badge and parking'
                                 }}</small></span
                             >
                         </button>
-                        <div id="arrival-options" [hidden]="!expanded()">
-                            <label class="row choice"
-                                ><input
-                                    type="checkbox"
-                                    [formField]="fields.badge"
-                                />Print a visitor badge</label
-                            >
-                            <label class="row choice"
-                                ><input
-                                    type="checkbox"
-                                    [formField]="fields.parking"
-                                />Reserve parking</label
-                            >
-                            @if (draft().parking) {
-                                <div class="plate">
-                                    <label
-                                        class="field-label"
-                                        for="visitor-plate"
-                                        >Vehicle registration
-                                        <span aria-hidden="true">*</span></label
+                        <div class="fold" [inert]="!expanded()">
+                            <div>
+                                <div id="arrival-options">
+                                    <label class="row choice"
+                                        ><input
+                                            type="checkbox"
+                                            [formField]="fields.badge"
+                                        />Print a visitor badge</label
                                     >
-                                    <app-form-field>
-                                        <input
-                                            id="visitor-plate"
-                                            [formField]="fields.registration"
-                                            autocomplete="off"
-                                        />
-                                        <div error>
-                                            Enter the vehicle registration or
-                                            clear Reserve parking.
+                                    <label class="row choice"
+                                        ><input
+                                            type="checkbox"
+                                            [formField]="fields.parking"
+                                        />Reserve parking</label
+                                    >
+                                    @if (draft().parking) {
+                                        <div class="plate">
+                                            <label
+                                                class="field-label"
+                                                for="visitor-plate"
+                                                >Vehicle registration
+                                                <span aria-hidden="true"
+                                                    >*</span
+                                                ></label
+                                            >
+                                            <app-form-field>
+                                                <input
+                                                    id="visitor-plate"
+                                                    [formField]="
+                                                        fields.registration
+                                                    "
+                                                    autocomplete="off"
+                                                />
+                                                <div error>
+                                                    Enter the vehicle
+                                                    registration or clear
+                                                    Reserve parking.
+                                                </div>
+                                            </app-form-field>
                                         </div>
-                                    </app-form-field>
+                                    }
                                 </div>
-                            }
+                            </div>
                         </div>
                     </div>
                     <footer class="row wrap">

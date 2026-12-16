@@ -20,6 +20,8 @@
     font: var(--font-caption);
 }
 .board {
+    /* Measure tile offsets from the board, independent of page scroll. */
+    position: relative;
     --columns: 3;
     margin-top: 16px;
     display: grid;
@@ -40,9 +42,12 @@
     border-color: var(--rim);
 }
 .tile:focus-within {
+    z-index: 1;
     border-color: var(--accent);
 }
 .tools {
+    animation: fade var(--hover);
+    scroll-margin-block: inherit;
     background: var(--canvas);
     border-radius: 9px 9px 0 0;
     padding: 6px 8px;
@@ -133,5 +138,15 @@
         --control-padding: 8px;
         width: 92px;
         flex-shrink: 0;
+    }
+}
+
+.tile.moving:not(.cdk-drag-dragging, .cdk-drag-placeholder) {
+    transform-origin: top left;
+    animation: rearrange var(--layout);
+}
+@keyframes rearrange {
+    from {
+        transform: var(--from);
     }
 }

@@ -63,6 +63,7 @@
         <div
             #tile
             cdkDrag
+            (cdkDragStarted)="stopMotion()"
             class="workspace tile"
             [class.editing]="editing()"
             role="listitem"

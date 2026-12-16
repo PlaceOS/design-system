@@ -113,7 +113,11 @@
     >
         <div class="intro">
             <div class="row wrap spread">
-                <h1 id="page-title">{{ page().title }}</h1>
+                <h1 id="page-title">
+                    @for (item of [page()]; track item.id) {
+                        <span>{{ item.title }}</span>
+                    }
+                </h1>
                 @if (page().id === 'colours') {
                     <button
                         btn
@@ -281,13 +285,8 @@
                             </button>
                         </div>
                     </div>
-                    <p>Reduced motion removes movement and scaling.</p>
-                    @for (row of motion; track row[0]) {
-                        <div class="rule motion">
-                            <strong>{{ row[0] }}</strong
-                            ><code>{{ row[1] }}</code
-                            ><span>{{ row[2] }}</span>
-                        </div>
+                    @defer (on immediate) {
+                        <app-motion-playground />
                     }
                     <output>{{ action()?.text }}</output>
                 </div>
@@ -325,7 +324,7 @@
                           ? '1 matching icon.'
                           : icons().length + ' matching icons.'
                 }}</span>
-                <div class="icon-grid">
+                <div class="icon-grid" [class.filtered]="query().trim()">
                     @for (icon of icons(); track icon) {
                         <button
                             [attr.aria-pressed]="icon === selected_icon()"

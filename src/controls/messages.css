@@ -97,3 +97,33 @@
     max-width: 100%;
     min-width: min(340px, 100%);
 }
+
+.placeos-ui .inline-alert {
+    animation: message-in var(--navigate);
+}
+.placeos-ui .inline-alert.message-leave {
+    animation: message-out var(--navigate);
+}
+.placeos-ui .success :is(.alert-icon > div, .toast-icon > icon) {
+    animation: confirm-mark var(--spring);
+}
+@keyframes message-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+@keyframes message-out {
+    to {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+@keyframes confirm-mark {
+    from {
+        transform: scale(0.7);
+    }
+    65% {
+        transform: scale(1.1);
+    }
+}

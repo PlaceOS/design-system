@@ -1,0 +1,50 @@
+@let current = selected();
+<p>Choose a timing to compare durations and easing curves.</p>
+<div class="player" [style.--timing]="'var(' + current.token + ')'">
+    <div class="track" aria-hidden="true">
+        <!-- Replace just the dot to replay its animation without moving focus. -->
+        @for (pass of [replay()]; track pass) {
+            <div class="runner"></div>
+        }
+    </div>
+    @if (!reduced()) {
+        <button type="button" btn class="play" (click)="play()">
+            <app-icon name="play_arrow" />Replay
+        </button>
+    }
+</div>
+<div class="presets" role="group" aria-label="Motion timing">
+    @for (preset of presets; track preset.token) {
+        <button
+            type="button"
+            [attr.aria-pressed]="preset === current"
+            (click)="play(preset)"
+        >
+            {{ preset.label }} <span>{{ preset.ms }} ms</span>
+        </button>
+    }
+</div>
+<div class="demo">
+    <div class="curve">
+        <svg viewBox="-0.06 -0.14 1.12 1.2" aria-hidden="true">
+            <path class="guide" d="M0 0H1V1H0ZM0 1L1 0" />
+            <g transform="translate(0 1) scale(1 -1)">
+                <path [attr.d]="'M0 0C' + current.curve.points + ' 1 1'" />
+                <circle r=".04" />
+                <circle cx="1" cy="1" r=".04" />
+            </g>
+        </svg>
+    </div>
+    <div class="sample" aria-live="polite" aria-atomic="true">
+        <code>var({{ current.token }})</code>
+        <strong>{{ current.ms }} ms</strong> ·
+        <code>{{ current.curve.name }}</code>
+        <p>{{ current.use }}</p>
+    </div>
+</div>
+<p class="hint">
+    Reduced motion skips movement and scaling.
+    @if (reduced()) {
+        <strong>Your system has reduced motion on.</strong>
+    }
+</p>

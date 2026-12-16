@@ -44,7 +44,10 @@
     --hover: 120ms ease-out;
     --enter: cubic-bezier(0.21, 0.95, 0.3, 1);
     --menu-enter: 160ms var(--enter);
-    --dialog-enter: 200ms var(--enter);
+    --navigate: 180ms var(--enter);
+    --layout: 200ms var(--enter);
+    --dialog-enter: var(--layout);
+    --chart: 300ms var(--enter);
     --spring: 230ms cubic-bezier(0.26, 1.12, 0.4, 1);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -52,7 +55,10 @@
         --press: 0ms;
         --hover: 0ms;
         --menu-enter: 0ms;
+        --navigate: 0ms;
+        --layout: 0ms;
         --dialog-enter: 0ms;
+        --chart: 0ms;
         --spring: 0ms;
     }
 }

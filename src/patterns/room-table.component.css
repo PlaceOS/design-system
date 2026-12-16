@@ -101,6 +101,12 @@ thead [data-col='floor'] {
 tbody th {
     padding-left: 4px;
 }
+tbody tr {
+    transition:
+        opacity var(--hover),
+        background-color var(--menu-enter),
+        box-shadow var(--menu-enter);
+}
 tbody tr.selected {
     background: var(--tint);
     box-shadow: inset 3px 0 var(--primary);
@@ -159,6 +165,9 @@ tbody tr:not(.selected):has(th):hover {
 .selection td {
     background: var(--surface);
     padding-block: 8px;
+}
+.selection.active td > div {
+    animation: rise var(--menu-enter);
 }
 .selection.active td {
     background: var(--tint);

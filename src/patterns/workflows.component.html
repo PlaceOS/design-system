@@ -4,6 +4,7 @@
 @let summary = saved ?? review();
 <form
     class="workspace"
+    [attr.data-direction]="direction()"
     novalidate
     (submit)="$event.preventDefault(); advance()"
 >
@@ -102,8 +103,11 @@
                                         [formField]="details.meeting_title"
                                     />
                                     <div error>
-                                        Enter a meeting title of up to 80
-                                        characters.
+                                        {{
+                                            draft.meeting_title.trim()
+                                                ? 'Use up to 80 characters.'
+                                                : 'Enter a title with visible text.'
+                                        }}
                                     </div>
                                 </app-form-field>
                             </div>

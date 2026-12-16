@@ -29,6 +29,9 @@ app-tabs {
 .outcome app-icon {
     color: var(--muted);
 }
+.stage > :not(.inline-alert) {
+    animation: fade var(--hover);
+}
 .stage {
     border-radius: 0;
     padding: var(--pad);

@@ -116,7 +116,9 @@
     >
         <h3>{{ metric.label }}</h3>
         <div class="row spread">
-            <strong>{{ metric.total }}</strong>
+            @for (value of [metric.total]; track value) {
+                <strong>{{ value }}</strong>
+            }
             <svg
                 class="spark"
                 viewBox="0 0 100 100"
@@ -186,7 +188,7 @@
                 preserveAspectRatio="none"
                 aria-hidden="true"
             >
-                @for (line of visible(); track line.key) {
+                @for (line of visible(); track line.key + line.points) {
                     <polyline
                         [attr.data-series]="line.key"
                         [attr.points]="line.points"
@@ -269,7 +271,7 @@
                         <strong>{{ room.percent }}%</strong>
                     </div>
                     <div class="track" aria-hidden="true">
-                        <div [style.width.%]="room.percent"></div>
+                        <div [style.--share]="room.percent / 100"></div>
                     </div>
                 </li>
             }

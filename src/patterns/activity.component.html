@@ -123,37 +123,46 @@
                             [title]="event.timestamp"
                             >{{ event.clock }}</time
                         >
-                        <app-icon class="chevron">{{
-                            open ? 'expand_more' : 'chevron_right'
-                        }}</app-icon>
+                        <app-icon class="chevron" name="chevron_right" />
                     </button>
-                    <div class="detail" [hidden]="!open" [id]="event.id">
-                        <table [attr.aria-label]="'Changes to ' + event.target">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Field</th>
-                                    <th scope="col">Before</th>
-                                    <th scope="col">After</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for (
-                                    change of event.changes;
-                                    track change.field
-                                ) {
-                                    <tr>
-                                        <th scope="row">{{ change.field }}</th>
-                                        <td>{{ change.before }}</td>
-                                        <td>{{ change.after }}</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                        <div class="audit row spread wrap">
-                            <code>{{ event.id }}</code>
-                            <time [attr.datetime]="event.iso"
-                                >{{ event.timestamp }} · {{ zone }}</time
-                            >
+                    <div class="fold" [inert]="!open">
+                        <div>
+                            <div class="detail" [id]="event.id">
+                                <table
+                                    [attr.aria-label]="
+                                        'Changes to ' + event.target
+                                    "
+                                >
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Field</th>
+                                            <th scope="col">Before</th>
+                                            <th scope="col">After</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (
+                                            change of event.changes;
+                                            track change.field
+                                        ) {
+                                            <tr>
+                                                <th scope="row">
+                                                    {{ change.field }}
+                                                </th>
+                                                <td>{{ change.before }}</td>
+                                                <td>{{ change.after }}</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                                <div class="audit row spread wrap">
+                                    <code>{{ event.id }}</code>
+                                    <time [attr.datetime]="event.iso"
+                                        >{{ event.timestamp }} ·
+                                        {{ zone }}</time
+                                    >
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </li>

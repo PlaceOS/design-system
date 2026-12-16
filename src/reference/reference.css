@@ -355,8 +355,7 @@ app-room-editor:not([hidden]) {
 .rule:first-child {
     padding-top: 0;
 }
-.specimens .rule,
-.motion {
+.specimens .rule {
     display: grid;
     grid-template-columns: 1fr 1.5fr;
     align-items: center;
@@ -367,9 +366,6 @@ app-room-editor:not([hidden]) {
 }
 .specimens .rule > div:last-child {
     justify-self: start;
-}
-.motion {
-    grid-template-columns: 100px 90px 1fr;
 }
 [data-type='Heading'] {
     font: var(--font-heading);
@@ -389,8 +385,7 @@ app-room-editor:not([hidden]) {
 [data-type='Code'] {
     font: var(--font-code);
 }
-h2 + .sheet,
-.motion:first-of-type {
+h2 + .sheet {
     margin-top: 14px;
 }
 .measure {
@@ -519,14 +514,15 @@ h2 + .sheet,
 .guidance p + h2 {
     margin-top: 20px;
 }
-.fade-in,
-main > *:not(.intro) {
-    animation: fade 200ms ease-out;
+.fade-in {
+    animation: fade var(--hover);
 }
-@keyframes fade {
-    from {
-        opacity: 0;
-    }
+#page-title span {
+    display: block;
+    animation: rise var(--navigate);
+}
+main > :not(.intro, [aria-live]) {
+    animation: fade var(--navigate);
 }
 @media (max-width: 1100px) {
     :root {
@@ -577,6 +573,13 @@ main > *:not(.intro) {
     }
     .reference-nav.expanded {
         display: block;
+        animation: open-nav var(--layout);
+    }
+    @keyframes open-nav {
+        from {
+            opacity: 0;
+            translate: -12px 0;
+        }
     }
     main {
         padding-top: 26px;
@@ -598,13 +601,6 @@ main > *:not(.intro) {
     }
     .specimens .rule {
         grid-template-columns: 1fr;
-    }
-    .motion {
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-    }
-    .motion span {
-        grid-column: span 2;
     }
 }
 @media (max-width: 560px) {
@@ -888,5 +884,20 @@ kbd {
 @media (max-width: 450px), (min-width: 681px) and (max-width: 780px) {
     .masthead:has(.job-link) .brand span {
         display: none;
+    }
+}
+
+/* Fade new matches only. Typing does not replay stable rows. */
+.icon-grid button,
+app-option,
+.results [role='option'] {
+    transition: opacity var(--hover);
+}
+@starting-style {
+    .icon-grid.filtered button,
+    .data-table tbody tr,
+    app-option,
+    .results [role='option'] {
+        opacity: 0.6;
     }
 }

@@ -151,6 +151,120 @@ test('the icon gallery filters spaced names and shows the selected glyph', async
     expect(full_fonts).toHaveLength(0);
     await search.fill('not an icon name');
     await expect(page.getByRole('status')).toHaveText('No matching icons.');
+    // Hold new results in their initial fade through the next keystroke.
+    await page.addStyleTag({
+        content: '.icon-grid button { transition-delay: 30s; }',
+    });
+    await search.fill('wifi');
+    await expect(page.locator('.icon-grid button')).toHaveCount(2);
+    const fade = await choice.evaluateHandle((el) => el.getAnimations()[0]);
+    expect(
+        await fade.evaluate(
+            (a) => a instanceof CSSTransition && a.transitionProperty,
+        ),
+    ).toBe('opacity');
+    await search.fill('wifi o');
+    await expect(page.locator('.icon-grid button')).toHaveCount(1);
+    expect(
+        await choice.evaluate(
+            (el, original) => el.getAnimations()[0] === original,
+            fade,
+        ),
+    ).toBe(true);
+});
+
+test('motion presets use their displayed timings and Replay starts a new pass', async ({
+    page,
+}) => {
+    await page.goto('/#elevation');
+    // Freeze the track so the check does not depend on frame timing.
+    await page.addStyleTag({
+        content: '.runner { animation-play-state: paused !important; }',
+    });
+    const presets = page
+        .getByRole('group', { name: 'Motion timing' })
+        .getByRole('button');
+    const dot = page.locator('app-motion-playground .runner');
+    await expect(presets).toHaveCount(8);
+    for (const preset of await presets.all()) {
+        await preset.click();
+        await expect(preset).toHaveAttribute('aria-pressed', 'true');
+        const ms = Number((await preset.innerText()).match(/(\d+) ms/)?.[1]);
+        await expect(dot).toHaveCSS('animation-duration', ms / 1000 + 's');
+        const easing = await page.locator('.sample strong + code').innerText();
+        await expect(dot).toHaveCSS('animation-timing-function', easing);
+    }
+    const chart = page.getByRole('button', { name: 'Chart 300 ms' });
+    if ((await chart.getAttribute('aria-pressed')) !== 'true')
+        await chart.click();
+    await expect(chart).toHaveAttribute('aria-pressed', 'true');
+    const replay = page.getByRole('button', { name: 'Replay', exact: true });
+    await dot.evaluate((el) =>
+        el
+            .getAnimations()
+            .forEach((animation) => (animation.currentTime = 150)),
+    );
+    await expect
+        .poll(() => dot.evaluate((el) => el.getAnimations()[0]?.currentTime))
+        .toBe(150);
+    await replay.press('Enter');
+    await expect
+        .poll(() => dot.evaluate((el) => el.getAnimations()[0]?.currentTime))
+        .toBe(0);
+    await expect(replay).toBeFocused();
+    await expect(page.getByText('var(--chart)', { exact: true })).toBeVisible();
+});
+
+test('reduced motion keeps timing guidance and selection without playing animations', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/#elevation');
+    const replay = page.getByRole('button', { name: 'Replay', exact: true });
+    await expect(replay).toBeVisible();
+    await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBe(320);
+    await page.setViewportSize({ width: 320, height: 360 });
+    const track = page.locator('app-motion-playground .track');
+    for (const name of ['Press 80 ms', 'Chart 300 ms']) {
+        const preset = page.getByRole('button', { name });
+        await preset.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await preset.click();
+        await expect(track).toBeInViewport({ ratio: 1 });
+        const box = await track.boundingBox();
+        const header = await page.locator('.masthead').boundingBox();
+        ok(box && header);
+        expect(box.y).toBeGreaterThan(header.y + header.height);
+    }
+    const curve = page.locator('.curve path:not(.guide)');
+    const original = await curve.getAttribute('d');
+    ok(original);
+    await replay.focus();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(replay).toBeHidden();
+    await expect(
+        page.getByRole('button', { name: 'Chart 300 ms' }),
+    ).toBeFocused();
+    await page.getByRole('button', { name: 'Selection 230 ms' }).click();
+    await expect(
+        page.getByText('var(--spring)', { exact: true }),
+    ).toBeVisible();
+    await expect(curve).not.toHaveAttribute('d', original);
+    await expect(page.locator('app-motion-playground .runner')).toHaveCSS(
+        'animation-name',
+        'none',
+    );
+    await page.goto('/#data-visualisation');
+    await page.getByRole('button', { name: '14 days' }).click();
+    await expect(page.locator('.plot polyline').first()).toHaveCSS(
+        'animation-name',
+        'none',
+    );
+    await expect(page.locator('.track div').first()).toHaveCSS(
+        'transition-duration',
+        '0s',
+    );
 });
 
 test('mobile button feedback stays in view and the shared menu reports the selected command', async ({
@@ -882,8 +996,14 @@ test('reporting periods update cards, room capacity and daily table totals toget
     await page.locator('summary', { hasText: 'Daily data' }).click();
     const table = page.getByRole('table');
     await expect(table.getByRole('row')).toHaveCount(9);
+    await page.addStyleTag({
+        content: '.plot polyline { animation-play-state: paused !important; }',
+    });
+    const line = page.locator('.plot polyline').first();
+    await line.evaluate((el) => el.getAnimations().forEach((a) => a.finish()));
     await page.getByRole('button', { name: '14 days', exact: true }).click();
     await expect(rooms).toContainText('75 of 112 h');
+    await expect(line).toHaveCSS('clip-path', /^inset\(0(?:px|%) 100%/);
     await expect(table.getByRole('row')).toHaveCount(16);
     const sums = await table
         .locator('tbody tr')
@@ -992,6 +1112,33 @@ test('dashboard edits keep their order and desktop widths across screen sizes', 
     ).toHaveCount(0);
 });
 
+test('keyboard moves keep the widget controls below the sticky toolbar on short screens', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 390, height: 360 });
+    await page.goto('/#dashboards');
+    await page.getByRole('button', { name: 'Edit layout' }).click();
+    for (const [name, direction] of [
+        ['Booked hours', 'earlier'],
+        ['Daily room hours', 'later'],
+    ]) {
+        await page
+            .getByRole('button', { name: 'Move ' + name + ' ' + direction })
+            .press('Enter');
+        const tile = page.getByRole('listitem', { name, exact: true });
+        await expect(tile).toBeFocused();
+        await page.keyboard.press('Tab');
+        const tools = tile.getByRole('group', { name: name + ' layout' });
+        await expect(tools.locator(':focus')).toHaveCount(1);
+        await expect(tile).toHaveCSS('animation-name', 'none');
+        await expect(tools).toBeInViewport({ ratio: 1 });
+        const bar = await page.locator('.dashboard-actions').boundingBox();
+        const box = await tools.boundingBox();
+        ok(bar && box);
+        expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    }
+});
+
 test('dragging a dashboard widget changes only the draft and an empty layout cannot be saved', async ({
     page,
 }) => {
@@ -1003,6 +1150,10 @@ test('dragging a dashboard widget changes only the draft and an empty layout can
     const tiles = page
         .getByRole('list', { name: 'Dashboard widgets' })
         .locator(':scope > [role=listitem]');
+    await button('Move Bookings later').press('Enter');
+    await expect(tiles.first()).toHaveAccessibleName('Booked hours');
+    await button('Reset').click();
+    await expect(tiles.first()).toHaveAccessibleName('Bookings');
     // Cross the CDK drag threshold before entering the target widget.
     await page.getByTitle('Drag Bookings', { exact: true }).hover();
     const target = await tiles.nth(1).boundingBox();
@@ -1012,6 +1163,10 @@ test('dragging a dashboard widget changes only the draft and an empty layout can
         target.x + target.width / 2,
         target.y + target.height / 2,
         { steps: 18 },
+    );
+    await expect(page.locator('.cdk-drag-placeholder')).toHaveCSS(
+        'animation-name',
+        'none',
     );
     await page.mouse.up();
     await expect(tiles.first()).toHaveAccessibleName('Booked hours');

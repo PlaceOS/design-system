@@ -113,8 +113,12 @@ legend {
 legend {
     margin-bottom: 14px;
 }
+/* Leave room for a validation message so blur does not move the room picker. */
+.pairs:has(#meeting-title) app-form-field {
+    min-height: calc(var(--control-height) + 24px);
+}
 fieldset + fieldset {
-    margin-top: 24px;
+    margin-top: 8px;
 }
 .pairs {
     display: grid;
@@ -290,5 +294,21 @@ footer > button {
     header button[btn],
     footer button[btn] {
         padding-inline: 10px;
+    }
+}
+
+[data-direction='back'] {
+    --step-origin: -10px;
+}
+[data-direction] :is(.questions > fieldset, .review) {
+    animation: step-in var(--layout);
+}
+.extra {
+    animation: rise var(--menu-enter);
+}
+@keyframes step-in {
+    from {
+        opacity: 0;
+        translate: var(--step-origin, 10px) 0;
     }
 }
