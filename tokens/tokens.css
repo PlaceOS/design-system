@@ -33,12 +33,12 @@
 
     --font: 'Rubik Variable', sans-serif;
     --mono-font: 'Fira Code Variable', monospace;
-    --font-heading: 600 28px/1.25 var(--font);
-    --font-section: 600 20px/1.25 var(--font);
-    --font-body: 400 14px/1.5 var(--font);
-    --font-label: 500 14px/1.5 var(--font);
-    --font-caption: 400 13px/1.5 var(--font);
-    --font-code: 400 13px/1.5 var(--mono-font);
+    --font-heading: 600 1.75rem/1.25 var(--font);
+    --font-section: 600 1.25rem/1.25 var(--font);
+    --font-body: 400 0.875rem/1.5 var(--font);
+    --font-label: 500 0.875rem/1.5 var(--font);
+    --font-caption: 400 0.8125rem/1.5 var(--font);
+    --font-code: 400 0.8125rem/1.5 var(--mono-font);
     --space: 4px;
     --press: 80ms ease-out;
     --hover: 120ms ease-out;
@@ -134,6 +134,6 @@
     --control-height: calc(var(--height) * 1px);
     --table-row-height: calc(var(--control-height) + 4 * var(--space));
     --control-radius: calc(var(--radius) * 1px);
-    --control-text: calc(var(--type) * 1px);
+    --control-text: calc(var(--type) / 16 * 1rem);
     --icon-size: calc(var(--icon) * 1px);
 }

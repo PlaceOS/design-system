@@ -2,13 +2,17 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { Overlay } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import {
+    afterRenderEffect,
     Component,
+    computed,
     DestroyRef,
     effect,
+    ElementRef,
     inject,
     TemplateRef,
     untracked,
     viewChild,
+    viewChildren,
     ViewContainerRef,
 } from '@angular/core';
 import {
@@ -42,16 +46,24 @@ const TOAST_ICONS: Readonly<Record<string, string>> = {
     selector: 'app-toast-outlet',
     template: `
         <ng-template #panel>
-            <div class="toast-stack" role="region" aria-label="Notifications">
-                @for (toast of list(); track toast.id) {
-                    <div
-                        class="toast-slot"
-                        animate.enter="toast-enter"
-                        animate.leave="toast-leave"
-                    >
-                        <div class="toast-clip">
+            <div
+                class="toast-viewport"
+                (focus)="pauseStack()"
+                (blur)="resumeStack($event.relatedTarget)"
+                (focusout)="revealNewest($event.relatedTarget)"
+                role="region"
+                aria-label="Notifications"
+            >
+                <div #stack class="toast-stack">
+                    @for (toast of list(); track toast.id) {
+                        <div
+                            class="toast-slot"
+                            animate.enter="toast-enter"
+                            animate.leave="toast-leave"
+                        >
                             <div
                                 #toast_el
+                                [attr.data-toast-id]="toast.id"
                                 class="toast"
                                 [class]="toast.type"
                                 (mouseenter)="pause(toast)"
@@ -78,8 +90,8 @@ const TOAST_ICONS: Readonly<Record<string, string>> = {
                                 }
                             </div>
                         </div>
-                    </div>
-                }
+                    }
+                </div>
             </div>
         </ng-template>
     `,
@@ -88,6 +100,9 @@ const TOAST_ICONS: Readonly<Record<string, string>> = {
 export class ToastOutletComponent {
     private readonly _overlay = inject(Overlay);
     private readonly _announcer = inject(LiveAnnouncer);
+    private readonly _messages =
+        viewChildren<ElementRef<HTMLElement>>('toast_el');
+    private readonly _stack = viewChild<ElementRef<HTMLElement>>('stack');
     private readonly _panel = viewChild.required('panel', {
         read: TemplateRef,
     });
@@ -99,18 +114,16 @@ export class ToastOutletComponent {
             .bottom('0'),
         panelClass: 'toast-pane',
     });
-    /** Id of the newest toast shown so far */
-    private _last_id = -1;
 
     public readonly list = toasts;
+
+    private readonly _newest = computed(() => this.list().at(-1));
 
     constructor() {
         const view_container = inject(ViewContainerRef);
         effect(() => {
-            const list = this.list();
-            const newest = list[list.length - 1];
-            if (!newest || newest.id === this._last_id) return;
-            this._last_id = newest.id;
+            const newest = this._newest();
+            if (!newest) return;
             // The pane stays attached. A detach would destroy the toasts on
             // screen and stop their leave animations.
             if (!this._overlay_ref.hasAttached()) {
@@ -127,7 +140,49 @@ export class ToastOutletComponent {
                 ),
             );
         });
+        afterRenderEffect((cleanup) => {
+            const stack = this._stack()?.nativeElement;
+            if (!stack) return;
+            const viewport = stack.parentElement;
+            // Recheck a new message even when it replaces one of equal height.
+            this._newest();
+            if (viewport === document.activeElement)
+                untracked(() => this.pauseStack());
+            let last: Element | null = null;
+            // A leaving slot occupies space until its exit animation ends.
+            // Align the last rendered slot only when it changes. An older
+            // message can expire without resetting the user's reading position.
+            const observer = new ResizeObserver(() => {
+                if (viewport.scrollHeight > viewport.clientHeight)
+                    viewport.tabIndex = 0;
+                else viewport.removeAttribute('tabindex');
+                if (
+                    stack.lastElementChild !== last ||
+                    stack.contains(document.activeElement)
+                ) {
+                    last = stack.lastElementChild;
+                    this.revealNewest(document.activeElement);
+                }
+            });
+            observer.observe(stack);
+            observer.observe(viewport);
+            cleanup(() => observer.disconnect());
+        });
         inject(DestroyRef).onDestroy(() => this._overlay_ref.dispose());
+    }
+
+    /** Leave the focused action in view. The query excludes outgoing toasts. */
+    protected revealNewest(focus: EventTarget | null) {
+        const messages = this._messages();
+        if (
+            focus instanceof HTMLElement &&
+            messages.some(({ nativeElement }) => nativeElement.contains(focus))
+        ) {
+            focus.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+        // A message taller than the stack must start at its first line.
+        messages.at(-1)?.nativeElement.scrollIntoView({ block: 'start' });
     }
 
     /** Move the pane above the dialogs opened after it */
@@ -148,6 +203,23 @@ export class ToastOutletComponent {
         return TOAST_ICONS[type] ?? TOAST_ICONS['info'];
     }
 
+    protected pauseStack() {
+        for (const toast of this.list()) pauseToast(toast.id);
+    }
+
+    protected resumeStack(next: EventTarget | null) {
+        const messages = this._messages();
+        // A dismissal can change the queue before its view leaves the stack.
+        for (const toast of this.list()) {
+            const message = messages.find(
+                ({ nativeElement }) =>
+                    nativeElement.dataset.toastId === String(toast.id),
+            );
+            if (message) this.resume(toast, message.nativeElement, next);
+            else resumeToast(toast.id);
+        }
+    }
+
     public pause(toast: Toast) {
         pauseToast(toast.id);
     }
@@ -165,7 +237,13 @@ export class ToastOutletComponent {
             next_focus instanceof Node
                 ? element.contains(next_focus)
                 : element.contains(document.activeElement);
-        if (focused || element.matches(':hover')) return;
+        if (
+            focused ||
+            element.matches(':hover') ||
+            this._stack()?.nativeElement.parentElement ===
+                (next_focus ?? document.activeElement)
+        )
+            return;
         resumeToast(toast.id);
     }
 

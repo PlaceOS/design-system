@@ -28,7 +28,7 @@
     padding: var(--pad);
 }
 .sample {
-    --control-text: calc(var(--type) * var(--scale) * 1px);
+    --control-text: calc(var(--type) / 16 * var(--scale) * 1rem);
     --icon-size: calc(var(--icon) * var(--scale) * 1px);
     font-size: var(--control-text);
     width: min(100%, 450px);

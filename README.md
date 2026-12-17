@@ -15,7 +15,8 @@ Open [Typography](http://localhost:4300/#typography). Use the complete font
 token to keep the size, weight and line height together. For example, set
 `font: var(--font-heading)` for a page heading. Use `--font-section` for
 sections, `--font-body` for text, `--font-label` for labels, `--font-caption`
-for hints and `--font-code` for code.
+for hints and `--font-code` for code. Text sizes use `rem`. With a 16 px root
+size, Standard body and button text is 14 px. At 24 px, it is 21 px.
 
 ## Spacing and sizing
 
@@ -95,7 +96,21 @@ after the tokens. Use a native button with the `btn` attribute.
 ```
 
 Use the quiet destructive button to open the confirmation. Use the red
-danger button to confirm deletion.
+danger button to confirm deletion. Disabled buttons stay flat.
+Use `class="square quiet"` for an icon action in a row. Give the button
+an accessible name.
+
+To show press feedback, import [installRipple](src/controls/ripple.ts).
+Call `const stop = installRipple(document)` once after the app starts.
+Call `stop()` when you destroy the app. See [main.ts](src/main.ts).
+Quiet buttons, links and menu items get a ripple. Add `ripple` to other
+flat controls that can take keyboard focus. Reserve `::before` for the wave.
+Raised buttons, disabled controls and reduced motion skip the effect.
+
+Set [appTooltip](src/controls/tooltip.directive.ts) on the control it describes.
+For example, use `appTooltip="Edit room"` on the edit button.
+Hover over the control or move keyboard focus to it to show the tooltip.
+Press Escape to hide it. The tooltip fades in place unless reduced motion is on.
 
 ## Form controls
 
@@ -198,6 +213,19 @@ for an item across screens. Use a calm tone when a task fails.
 Start action labels with a verb. Use **Select** for instructions that
 work with touch, a mouse or a keyboard. Check the full text at Touch size
 and in [other languages](http://localhost:4300/#localisation).
+
+### Markdown and changelogs
+
+Open [Content](http://localhost:4300/#content) and find **Markdown and changelogs**.
+Load [markdown.css](src/controls/markdown.css) after the tokens. Apply
+`markdown` to the article that contains the rendered HTML. The stylesheet
+does not parse Markdown. Use your app's HTML sanitiser before insertion.
+
+Add `changelog` to the article for release notes. Give each version heading
+the class `release`. Put the version in a `span` and the date in a `time`.
+Wrap each table in a `div` with the class `markdown-table`. Give the wrapper
+and each wide `pre` a name, `role="region"` and `tabindex="0"` so keyboard
+users can scroll them. See the [example](src/patterns/content.component.html).
 
 ## Empty states and progressive disclosure
 
@@ -703,7 +731,8 @@ below the text if there is too little space.
 
 - Group related choices under a heading. Use a checkbox for each room so
   people can select more than one. Search by room or building. A search
-  hides rooms that do not match and keeps the shortlist.
+  hides rooms that do not match and keeps the shortlist. Keep the search
+  field and result count above the scrolling list.
 - Use a numbered list (`ol`) when the order matters. Use the arrow buttons
   to move a room. Keep focus on the button and announce the new position
   to screen readers.
@@ -713,7 +742,7 @@ below the text if there is too little space.
 - Use bullets (`ul`) when the order does not matter. For navigation, make
   each row a link, as in **Related patterns**.
 
-On narrow screens, put the floor and capacity below the room name. Keep
+Put the floor and capacity below the room name. Keep
 the full row inside the checkbox label so people can tap anywhere on it.
 
 Clear all the checkboxes to see an empty shortlist. Search for a room
@@ -731,6 +760,9 @@ Choose 5, 10 or 25 rows per page. A filter, sort or page size change returns
 you to page 1. **Clear filters** keeps the sort order and page size.
 The `--table-row-height` token sets the minimum row height to 48 px in
 Compact, 56 px in Standard and 64 px in Touch. Rows grow to fit wrapped text.
+Let the table shrink to one row when only one result matches. Set a maximum
+height for the results. When the rows exceed it, scroll them under the column
+headings. Keep filters and pagination outside this area.
 
 ### Select rooms and apply actions
 
@@ -846,7 +878,9 @@ Leave the page to reset the room.
   click on the backdrop open the same discard prompt. **Keep editing** keeps
   the draft. Immediate changes to the preview switch do not need a prompt.
 - Use [confirmAction](src/patterns/confirmation.component.ts) for a decision. Name the item
-  and the effect. Use a specific action label. Focus the safe choice first.
+  and the effect. Use a specific action label. Put the safe choice first.
+  Stack the actions when the dialog is narrow. When an action affects more
+  than one item, focus the title so people can review the list from the start.
   When the trigger disappears, move focus to the next useful action. In the
   deletion example, this is **Restore room**.
 
@@ -906,7 +940,13 @@ For operations that cannot resume, explain which work a retry will repeat.
 
 Open [Feedback](http://localhost:4300/#feedback) and select a directory state.
 **Loading** holds the skeleton rows in place for inspection. **Refresh** runs
-a two-second example. **Cancel** returns to the previous state. In **Error**,
+a two-second example. Keep existing results visible during a refresh.
+Set `aria-busy="true"` on the results during loading or refresh. Set it to
+`false` when the request ends. Keep the status message outside the results.
+Add `floating` to [app-progress-bar](src/controls/progress-bar.component.ts)
+and set `mode="indeterminate"` when the total is unknown. Give it a label.
+Set `position: relative` on the section and leave room at the bottom for
+the bar. **Cancel** returns to the previous state. In **Error**,
 select **Retry**. In **Empty**, select **Load sample rooms**.
 
 - Keep an inline alert next to the item that needs attention. Give the user
@@ -914,6 +954,10 @@ select **Retry**. In **Empty**, select **Load sample rooms**.
 - Use a toast for a short update. The [toast outlet](src/controls/toast-outlet.component.ts)
   shows the three newest messages. Focus or hover keeps a toast open.
   The five-second timer restarts when both leave. Errors have no timer.
+  Keep a focused action in view until focus leaves the stack or its toast
+  closes. Otherwise, show the newest message. If it is taller than the
+  scroll area, show its first line. Make the scroll area focusable when
+  messages overflow. Pause all toast timers while this area has focus.
 - Use a spinner when the total is unknown. Use skeletons when the layout
   is known. Respect the reduced motion preference.
 - Use a progress bar when the total is known. Select **Start sync** to try
@@ -969,14 +1013,17 @@ rule to the host stylesheet. The message styles let the toast receive clicks.
 }
 ```
 
+For animated messages, wrap `.toast-stack` in a `.toast-viewport` inside the
+overlay. This keeps the bottom of the stack in place when older messages leave.
 Connect **Dismiss** to the app's notification handler. Announce new messages
 to screen readers once. Keep the user's focus on the current task.
 
 ## Use the tokens in another app
 
 1. Open [Colours](http://localhost:4300/#colours). Keep the PlaceOS defaults
-   or select a swatch to change it for the current theme. Check the text
-   contrast in both themes.
+   or select a swatch to change it for the current theme. Select **Use vermilion**
+   for the Backoffice primary colour (`#ce421b`). Switch themes and repeat to
+   use it in both. Check the text contrast in each theme.
 2. Select **Export tokens**. The CSS file includes both themes, your changes,
    the type scale, sizes, shadows and motion settings. For the defaults, you
    can also use [tokens.css](tokens/tokens.css) directly.
