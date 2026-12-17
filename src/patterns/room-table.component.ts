@@ -1,7 +1,9 @@
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Dialog } from '@angular/cdk/dialog';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import {
     afterNextRender,
+    afterRenderEffect,
     Component,
     computed,
     ElementRef,
@@ -51,6 +53,7 @@ type NewStatus = Exclude<Room['status'], 'In use'>;
         FormFieldComponent,
         SelectComponent,
         OptionComponent,
+        CdkScrollable,
         CdkMenu,
         CdkMenuItem,
         CdkMenuTrigger,
@@ -178,6 +181,21 @@ export class RoomTableComponent implements OnChanges {
         () => this._page_count() > 0 && !this.page_checked(),
     );
 
+    private readonly _viewport =
+        viewChild.required<ElementRef<HTMLElement>>('viewport');
+
+    constructor() {
+        // Track result navigation only. Edits and column changes keep the current row.
+        afterRenderEffect(() => {
+            this._filters();
+            this.order();
+            this.descending();
+            this.page_size();
+            this.page();
+            this._viewport().nativeElement.scrollTop = 0;
+        });
+    }
+
     protected select(rooms: Room[], checked: boolean) {
         const next = new Set(this.selected());
         for (const room of rooms) {
@@ -266,12 +284,48 @@ export class RoomTableComponent implements OnChanges {
         this.order.set(column);
     }
 
+    protected row_menu?: { trigger: HTMLButtonElement; menu: CdkMenuTrigger };
+
+    protected checkRowMenu(header: HTMLTableSectionElement) {
+        if (!this.row_menu) return;
+        const { trigger, menu } = this.row_menu;
+        const row = trigger.getBoundingClientRect();
+        const viewport = this._viewport().nativeElement;
+        if (
+            row.bottom <= header.getBoundingClientRect().bottom ||
+            row.top >= viewport.getBoundingClientRect().bottom
+        ) {
+            menu.close();
+            viewport.focus({ preventScroll: true });
+        }
+    }
+
+    protected revealControl(
+        event: FocusEvent,
+        header: HTMLTableSectionElement,
+    ) {
+        if (!(event.target instanceof HTMLElement)) return;
+        // The selection toolbar can wrap, so use the full sticky header height.
+        const overlap =
+            header.getBoundingClientRect().bottom -
+            event.target.getBoundingClientRect().top;
+        if (overlap > 0)
+            this._viewport().nativeElement.scrollTop -= overlap + 4;
+    }
+
     protected goToPage(number: number, table: HTMLTableElement) {
         if (number < 1 || number > this.pages().length) return;
         this._requested_page.set(number);
-        if (table.getBoundingClientRect().top < 0) {
-            table.focus({ preventScroll: true });
-            table.scrollIntoView({ block: 'start' });
+        const viewport = this._viewport().nativeElement;
+        const margin = parseFloat(getComputedStyle(viewport).scrollMarginTop);
+        if (viewport.getBoundingClientRect().top < margin) {
+            afterNextRender(
+                () => {
+                    table.focus({ preventScroll: true });
+                    viewport.scrollIntoView({ block: 'start' });
+                },
+                { injector: this._injector },
+            );
         }
     }
 

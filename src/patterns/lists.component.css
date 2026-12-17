@@ -9,7 +9,7 @@
     align-content: start;
 }
 .examples {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     align-items: start;
 }
 .anatomy {
@@ -139,9 +139,42 @@ small {
     color: var(--muted);
     font: var(--font-caption);
 }
+.picker {
+    overflow-wrap: anywhere;
+}
+.picker header,
+.hint {
+    padding: 14px 16px;
+}
+.picker [role='status'] {
+    padding: 2px 8px;
+    background: var(--inset);
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+}
+.choices {
+    max-height: 24rem;
+    overflow: auto;
+    border-block: 1px solid var(--divider);
+    padding: 0 8px 8px;
+}
+.choices h3.row {
+    margin: 12px 8px 6px;
+}
+.choice strong,
+.choice small {
+    display: block;
+}
+.choice strong {
+    font-weight: 500;
+}
+.hint {
+    font: var(--font-caption);
+    color: var(--muted);
+}
 .search {
     width: 100%;
-    margin-top: 16px;
+    margin-top: 10px;
     color: var(--muted);
 }
 .search input {
@@ -170,8 +203,8 @@ ul[role='list'] {
 }
 .choice {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 2px 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
     padding: 8px 12px;
     min-height: calc(var(--control-height) + 8px);
     border-radius: var(--control-radius);
@@ -251,13 +284,5 @@ dd {
     .examples,
     .preferences {
         gap: 16px;
-    }
-}
-@container (max-width: 400px) {
-    .choice {
-        grid-template-columns: auto 1fr;
-    }
-    .choice input {
-        grid-row: span 2;
     }
 }

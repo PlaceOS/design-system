@@ -271,3 +271,72 @@
         </div>
     </dl>
 </section>
+
+<section class="sheet release-notes" aria-labelledby="release-title">
+    <h2 id="release-title">Markdown and changelogs</h2>
+    <p>
+        Put the release date beside the version. Group changes by what people
+        can do. Let wide examples scroll inside the article.
+    </p>
+    <article class="markdown changelog" aria-label="Room directory changelog">
+        <h3 class="release">
+            <span>2.4.0</span>
+            <time datetime="2026-12-10">2026-12-10</time>
+        </h3>
+        <h4>Room search</h4>
+        <ul>
+            <li>
+                Filter by building or sort by capacity in the
+                <a href="#tables">room table</a>.
+            </li>
+            <li>
+                Use <code>minimum_seats</code> to set the default group size.
+            </li>
+        </ul>
+        <blockquote>
+            <p>Rooms with no capacity set are excluded from the results.</p>
+        </blockquote>
+        <h4>Configuration</h4>
+        <div
+            class="markdown-table"
+            role="region"
+            aria-label="Room settings"
+            tabindex="0"
+        >
+            <table aria-label="Room settings">
+                <thead>
+                    <tr>
+                        <th scope="col">Setting</th>
+                        <th scope="col">Default</th>
+                        <th scope="col">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>minimum_seats</code></td>
+                        <td>4</td>
+                        <td>Minimum room capacity</td>
+                    </tr>
+                    <tr>
+                        <td><code>building</code></td>
+                        <td>North Tower</td>
+                        <td>First building to search</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <pre
+            role="region"
+            tabindex="0"
+            aria-label="Search example"
+        ><code>rooms.search(&#123; building: 'North Tower', minimum_seats: 8 &#125;)</code></pre>
+        <h3 class="release">
+            <span>2.3.1</span>
+            <time datetime="2026-12-03">2026-12-03</time>
+        </h3>
+        <h4>Bug fixes</h4>
+        <ul>
+            <li>Keep the selected room visible when you clear a filter.</li>
+        </ul>
+    </article>
+</section>

@@ -1,7 +1,21 @@
+:host {
+    display: block;
+    container-type: inline-size;
+}
 .confirmation {
     --pad: clamp(16px, 5vw, 22px);
     padding: var(--pad) var(--pad) 0;
     overflow-wrap: anywhere;
+}
+header,
+footer {
+    gap: 10px;
+}
+header app-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-size: 23px;
 }
 h2 {
     font: var(--font-section);
@@ -17,8 +31,6 @@ ul {
     list-style: none;
     padding: 0;
     margin: 16px 0 0;
-    max-height: 36dvh;
-    overflow: auto;
 }
 li {
     padding-block: 8px;
@@ -30,8 +42,9 @@ footer {
     padding: 16px var(--pad);
     border-top: 1px solid var(--divider);
 }
-@media (max-width: 400px) {
+@container (max-width: 368px) {
     footer button[btn] {
         flex: 1 1 100%;
+        min-width: 0;
     }
 }

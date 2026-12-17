@@ -75,193 +75,226 @@
             </button>
         </div>
     }
-    <table #table tabindex="-1" class="data-table" aria-label="Meeting rooms">
-        <thead>
-            <tr class="columns">
-                <th scope="col" class="pick">
-                    <label class="choice">
-                        <input
-                            type="checkbox"
-                            aria-label="Select this page"
-                            [disabled]="!rows().length"
-                            [checked]="page_checked()"
-                            [indeterminate]="page_mixed()"
-                            (change)="select(rows(), $event.target.checked)"
-                        />
-                    </label>
-                </th>
-                @for (column of columns(); track column.key) {
-                    <th
-                        scope="col"
-                        [attr.data-col]="column.key"
-                        [attr.aria-sort]="
-                            order() === column.key ? direction() : null
-                        "
-                    >
-                        <button (click)="sort(column.key)">
-                            {{ column.label }}
-                            <app-icon>{{
-                                order() === column.key
-                                    ? sort_icon()
-                                    : 'unfold_more'
-                            }}</app-icon>
-                        </button>
-                    </th>
-                }
-                <th scope="col" class="actions">
-                    <span class="cdk-visually-hidden">Actions</span>
-                </th>
-            </tr>
-            @if (rows().length) {
-                <tr class="selection" [class.active]="selected().size">
-                    <td [attr.colspan]="columns().length + 2">
-                        <div class="row wrap">
-                            <label class="choice mobile">
-                                <input
-                                    type="checkbox"
-                                    aria-label="Select this page"
-                                    [checked]="page_checked()"
-                                    [indeterminate]="page_mixed()"
-                                    (change)="
-                                        select(rows(), $event.target.checked)
-                                    "
-                                />
-                                @if (!selected().size) {
-                                    Select page
-                                }
-                            </label>
-                            @if (selected().size) {
-                                <output aria-live="polite"
-                                    >{{ selected().size }} selected</output
-                                >
-                                @if (selected().size < results().length) {
-                                    <button
-                                        class="select-all"
-                                        (click)="
-                                            select(results(), true);
-                                            bulk.focus()
-                                        "
-                                    >
-                                        Select all {{ results().length }} rooms
-                                    </button>
-                                }
-                                <button
-                                    btn
-                                    class="quiet clear-selection"
-                                    aria-label="Clear selection"
-                                    (click)="clearSelection(table)"
-                                >
-                                    <app-icon>close</app-icon
-                                    ><span>Clear selection</span>
-                                </button>
-                                <button
-                                    btn
-                                    class="primary"
-                                    #bulk
-                                    [cdkMenuTriggerFor]="actions"
-                                    [cdkMenuTriggerData]="{ trigger: bulk }"
-                                >
-                                    Bulk actions<app-icon>expand_more</app-icon>
-                                </button>
-                            }
-                        </div>
-                    </td>
-                </tr>
-            }
-        </thead>
-        <tbody>
-            @for (room of rows(); track room.name) {
-                <tr [class.selected]="selected().has(room.name)">
-                    <td class="pick">
+    <div
+        cdkScrollable
+        (scroll)="checkRowMenu(header)"
+        #viewport
+        class="table-scroll"
+        role="region"
+        aria-label="Room results"
+        tabindex="0"
+    >
+        <table
+            #table
+            tabindex="-1"
+            class="data-table"
+            aria-label="Meeting rooms"
+        >
+            <thead #header>
+                <tr class="columns">
+                    <th scope="col" class="pick">
                         <label class="choice">
                             <input
                                 type="checkbox"
-                                [attr.aria-label]="'Select ' + room.name"
-                                [checked]="selected().has(room.name)"
-                                (change)="select([room], $event.target.checked)"
+                                aria-label="Select this page"
+                                [disabled]="!rows().length"
+                                [checked]="page_checked()"
+                                [indeterminate]="page_mixed()"
+                                (change)="select(rows(), $event.target.checked)"
                             />
                         </label>
-                    </td>
-                    <th scope="row">
-                        <div class="row">
-                            <app-icon class="room-icon" name="meeting_room" />
-                            <div>
-                                {{ room.name }}
-                                <span class="mobile description">
-                                    @for (
-                                        key of details();
-                                        track key;
-                                        let first = $first
-                                    ) {
-                                        @if (!first) {
-                                            <span class="separator"> · </span>
-                                        }
-                                        <span [attr.class]="key">
-                                            @switch (key) {
-                                                @case ('building') {
-                                                    {{ room.building }}
-                                                }
-                                                @case ('floor') {
-                                                    Level {{ room.floor }}
-                                                }
-                                                @case ('seats') {
-                                                    {{ room.seats }}&nbsp;seats
-                                                }
-                                            }
-                                        </span>
-                                    }
-                                </span>
-                            </div>
-                        </div>
                     </th>
                     @for (column of columns(); track column.key) {
-                        @if (column.key !== 'name') {
-                            <td [attr.data-col]="column.key">
-                                @switch (column.key) {
-                                    @case ('floor') {
-                                        Level {{ room.floor }}
-                                    }
-                                    @case ('status') {
-                                        <span
-                                            class="state"
-                                            [attr.data-status]="room.status"
-                                            >{{ room.status }}</span
-                                        >
-                                    }
-                                    @default {
-                                        {{ room[column.key] }}
-                                    }
-                                }
-                            </td>
-                        }
-                    }
-                    <td class="actions">
-                        <button
-                            btn
-                            class="square"
-                            [attr.aria-label]="'Actions for ' + room.name"
-                            #trigger
-                            [cdkMenuTriggerFor]="actions"
-                            [cdkMenuTriggerData]="{ room, trigger }"
+                        <th
+                            scope="col"
+                            [attr.data-col]="column.key"
+                            [attr.aria-sort]="
+                                order() === column.key ? direction() : null
+                            "
                         >
-                            <app-icon name="more_horiz" />
-                        </button>
-                    </td>
+                            <button (click)="sort(column.key)">
+                                {{ column.label }}
+                                <app-icon>{{
+                                    order() === column.key
+                                        ? sort_icon()
+                                        : 'unfold_more'
+                                }}</app-icon>
+                            </button>
+                        </th>
+                    }
+                    <th scope="col" class="actions">
+                        <span class="cdk-visually-hidden">Actions</span>
+                    </th>
                 </tr>
-            } @empty {
-                <tr>
-                    <td [attr.colspan]="columns().length + 2" class="empty">
-                        <app-icon>search</app-icon>
-                        <h2>No rooms found</h2>
-                        <p>Try a different name or remove a filter.</p>
-                        <button btn (click)="clearFilters(query)">
-                            Clear all filters
-                        </button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                @if (rows().length) {
+                    <tr class="selection" [class.active]="selected().size">
+                        <td [attr.colspan]="columns().length + 2">
+                            <div class="row wrap">
+                                <label class="choice mobile">
+                                    <input
+                                        type="checkbox"
+                                        aria-label="Select this page"
+                                        [checked]="page_checked()"
+                                        [indeterminate]="page_mixed()"
+                                        (change)="
+                                            select(
+                                                rows(),
+                                                $event.target.checked
+                                            )
+                                        "
+                                    />
+                                    @if (!selected().size) {
+                                        Select page
+                                    }
+                                </label>
+                                @if (selected().size) {
+                                    <output aria-live="polite"
+                                        >{{ selected().size }} selected</output
+                                    >
+                                    @if (selected().size < results().length) {
+                                        <button
+                                            class="select-all"
+                                            (click)="
+                                                select(results(), true);
+                                                bulk.focus()
+                                            "
+                                        >
+                                            Select all
+                                            {{ results().length }} rooms
+                                        </button>
+                                    }
+                                    <button
+                                        btn
+                                        class="quiet clear-selection"
+                                        aria-label="Clear selection"
+                                        (click)="clearSelection(table)"
+                                    >
+                                        <app-icon>close</app-icon
+                                        ><span>Clear selection</span>
+                                    </button>
+                                    <button
+                                        btn
+                                        class="primary"
+                                        #bulk
+                                        [cdkMenuTriggerFor]="actions"
+                                        [cdkMenuTriggerData]="{ trigger: bulk }"
+                                    >
+                                        Bulk actions<app-icon
+                                            >expand_more</app-icon
+                                        >
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </thead>
+            <tbody (focusin)="revealControl($event, header)">
+                @for (room of rows(); track room.name) {
+                    <tr [class.selected]="selected().has(room.name)">
+                        <td class="pick">
+                            <label class="choice">
+                                <input
+                                    type="checkbox"
+                                    [attr.aria-label]="'Select ' + room.name"
+                                    [checked]="selected().has(room.name)"
+                                    (change)="
+                                        select([room], $event.target.checked)
+                                    "
+                                />
+                            </label>
+                        </td>
+                        <th scope="row">
+                            <div class="row">
+                                <app-icon
+                                    class="room-icon"
+                                    name="meeting_room"
+                                />
+                                <div>
+                                    {{ room.name }}
+                                    <span class="mobile description">
+                                        @for (
+                                            key of details();
+                                            track key;
+                                            let first = $first
+                                        ) {
+                                            @if (!first) {
+                                                <span class="separator">
+                                                    ·
+                                                </span>
+                                            }
+                                            <span [attr.class]="key">
+                                                @switch (key) {
+                                                    @case ('building') {
+                                                        {{ room.building }}
+                                                    }
+                                                    @case ('floor') {
+                                                        Level {{ room.floor }}
+                                                    }
+                                                    @case ('seats') {
+                                                        {{
+                                                            room.seats
+                                                        }}&nbsp;seats
+                                                    }
+                                                }
+                                            </span>
+                                        }
+                                    </span>
+                                </div>
+                            </div>
+                        </th>
+                        @for (column of columns(); track column.key) {
+                            @if (column.key !== 'name') {
+                                <td [attr.data-col]="column.key">
+                                    @switch (column.key) {
+                                        @case ('floor') {
+                                            Level {{ room.floor }}
+                                        }
+                                        @case ('status') {
+                                            <span
+                                                class="state"
+                                                [attr.data-status]="room.status"
+                                                >{{ room.status }}</span
+                                            >
+                                        }
+                                        @default {
+                                            {{ room[column.key] }}
+                                        }
+                                    }
+                                </td>
+                            }
+                        }
+                        <td class="actions">
+                            <button
+                                btn
+                                class="square"
+                                [attr.aria-label]="'Actions for ' + room.name"
+                                #trigger
+                                #menu="cdkMenuTriggerFor"
+                                (cdkMenuOpened)="row_menu = { trigger, menu }"
+                                (cdkMenuClosed)="row_menu = undefined"
+                                [cdkMenuTriggerFor]="actions"
+                                [cdkMenuTriggerData]="{ room, trigger }"
+                            >
+                                <app-icon name="more_horiz" />
+                            </button>
+                        </td>
+                    </tr>
+                } @empty {
+                    <tr>
+                        <td [attr.colspan]="columns().length + 2" class="empty">
+                            <app-icon>search</app-icon>
+                            <h2>No rooms found</h2>
+                            <p>Try a different name or remove a filter.</p>
+                            <button btn (click)="clearFilters(query)">
+                                Clear all filters
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
     <div class="pagination">
         <output aria-live="polite" aria-atomic="true">
             @if (rows().length) {

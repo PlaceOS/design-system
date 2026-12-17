@@ -19,9 +19,18 @@
 input::placeholder {
     color: var(--muted);
 }
+.table-scroll {
+    max-height: max(18rem, 65dvh);
+    overflow: auto;
+    overflow-anchor: none;
+    scroll-margin-top: var(--header, 0px);
+}
+.table-scroll:focus-visible {
+    outline-offset: -2px;
+}
 .data-table {
     border-spacing: 0;
-    scroll-margin-top: var(--header);
+    overflow-wrap: anywhere;
     width: 100%;
     text-align: left;
     font-size: var(--control-text);
@@ -38,7 +47,7 @@ th {
 }
 thead {
     position: sticky;
-    top: var(--header);
+    top: 0;
     z-index: 1;
 }
 thead th {
@@ -96,6 +105,7 @@ thead [data-col='floor'] {
 }
 .actions {
     padding-right: var(--gutter);
+    text-align: center;
 }
 [data-col='name'],
 tbody th {

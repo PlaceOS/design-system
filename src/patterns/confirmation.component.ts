@@ -23,7 +23,7 @@ export function confirmAction(
         ariaDescribedBy: 'confirmation-description',
         width: '440px',
         maxWidth: '92vw',
-        autoFocus: 'first-tabbable',
+        autoFocus: data.items?.length > 1 ? 'first-heading' : 'first-tabbable',
         restoreFocus: trigger ?? true,
     });
 }

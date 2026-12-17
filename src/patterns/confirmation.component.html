@@ -1,13 +1,13 @@
 <div class="dialog confirmation">
-    <div class="row">
+    <header class="row">
         <app-icon class="badge-icon" [class.alert]="data.danger">{{
             data.danger ? 'warning' : 'info'
         }}</app-icon>
         <h2>{{ data.title }}</h2>
-    </div>
+    </header>
     <p id="confirmation-description">{{ data.description }}</p>
     @if (data.items; as items) {
-        <ul aria-label="Affected rooms">
+        <ul role="list" aria-label="Affected rooms">
             @for (room of items; track room.name) {
                 <li class="row spread">
                     {{ room.name }}

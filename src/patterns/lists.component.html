@@ -120,57 +120,72 @@
         </div>
     </section>
 
-    <section class="sheet" aria-labelledby="available-title">
-        <div class="row spread wrap">
-            <h2 id="available-title">Available rooms</h2>
-            <span role="status"
-                >{{ matches().length }}
-                {{ matches().length === 1 ? 'room' : 'rooms' }}</span
-            >
-        </div>
-        <p>Select rooms for a team of eight. Search keeps your selections.</p>
-        <label class="search">
-            <app-icon>search</app-icon>
-            <input
-                #search
-                type="search"
-                aria-label="Search available rooms"
-                placeholder="Room or building"
-                maxlength="64"
-                [value]="query()"
-                (input)="query.set(search.value)"
-            />
-        </label>
-        @for (group of groups(); track group.building) {
-            <h3 class="row"><app-icon>domain</app-icon>{{ group.building }}</h3>
-            <ul class="rooms" role="list" [attr.aria-label]="group.building">
-                @for (room of group.rooms; track room.name) {
-                    <li>
-                        <label class="choice">
-                            <input
-                                type="checkbox"
-                                [checked]="shortlist().includes(room)"
-                                (change)="toggle(room)"
-                            />
-                            <span>{{ room.name }}</span>
-                            <small
-                                >Level {{ room.floor }} ·
-                                {{ room.seats }} seats</small
-                            >
-                        </label>
-                    </li>
-                }
-            </ul>
-        } @empty {
-            <div class="empty">
-                <app-icon>search</app-icon>
-                <h3>No matching rooms</h3>
-                <p>Try another room or building name.</p>
-                <button btn (click)="query.set(''); search.focus()">
-                    Clear search
-                </button>
+    <section class="workspace picker" aria-labelledby="available-title">
+        <header>
+            <div class="row spread wrap">
+                <h2 id="available-title">Available rooms</h2>
+                <span role="status"
+                    >{{ matches().length }}
+                    {{ matches().length === 1 ? 'room' : 'rooms' }}</span
+                >
             </div>
-        }
+
+            <label class="search">
+                <app-icon>search</app-icon>
+                <input
+                    #search
+                    type="search"
+                    aria-label="Search available rooms"
+                    placeholder="Room or building"
+                    maxlength="64"
+                    [value]="query()"
+                    (input)="query.set(search.value)"
+                />
+            </label>
+        </header>
+        <div class="choices">
+            @for (group of groups(); track group.building) {
+                <h3 class="row">
+                    <app-icon>domain</app-icon>{{ group.building }}
+                </h3>
+                <ul
+                    class="rooms"
+                    role="list"
+                    [attr.aria-label]="group.building"
+                >
+                    @for (room of group.rooms; track room.name) {
+                        <li>
+                            <label class="choice">
+                                <input
+                                    type="checkbox"
+                                    [checked]="shortlist().includes(room)"
+                                    (change)="toggle(room)"
+                                />
+                                <span>
+                                    <strong>{{ room.name }}</strong>
+                                    <small
+                                        >Level {{ room.floor }} ·
+                                        {{ room.seats }} seats</small
+                                    >
+                                </span>
+                            </label>
+                        </li>
+                    }
+                </ul>
+            } @empty {
+                <div class="empty">
+                    <app-icon>search</app-icon>
+                    <h3>No matching rooms</h3>
+                    <p>Try another room or building name.</p>
+                    <button btn (click)="query.set(''); search.focus()">
+                        Clear search
+                    </button>
+                </div>
+            }
+        </div>
+        <p class="hint">
+            Choose rooms for eight people. Your selections stay when you search.
+        </p>
     </section>
 
     <div class="preferences">
