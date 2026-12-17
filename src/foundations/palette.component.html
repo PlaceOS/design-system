@@ -1,5 +1,6 @@
 <div class="row spread wrap">
     <h2>Brand, neutrals and charts</h2>
+    <button btn (click)="change('primary', '#ce421b')">Use vermilion</button>
     <button btn class="secondary" (click)="paletteChange.emit(null)">
         <app-icon>refresh</app-icon>Reset {{ dark() ? 'dark' : 'light' }} theme
     </button>

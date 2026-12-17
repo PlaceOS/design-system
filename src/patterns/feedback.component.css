@@ -3,6 +3,7 @@
     container-type: inline-size;
 }
 .directory {
+    position: relative;
     --pad: 22px;
 }
 header {
@@ -76,7 +77,7 @@ header button[btn] {
     color: var(--error);
 }
 footer {
-    padding: 12px var(--pad);
+    padding: 12px var(--pad) 40px;
     font: var(--font-caption);
     color: var(--muted);
     background: var(--canvas);

@@ -193,7 +193,11 @@ polyline {
     padding: 0;
     scroll-margin-top: calc(var(--header) + 8px);
 }
-.columns button.active::before {
+.columns button.active {
+    isolation: isolate;
+}
+.columns button.active::after {
+    z-index: -1;
     content: '';
     position: absolute;
     inset: 0 50%;

@@ -9,7 +9,7 @@ export const PANEL_GAP = 1;
 /** Height of the solid shadow below a floating panel or tooltip (`.select-panel`, `.cdk-menu`, `.tooltip-panel`) */
 export const PANEL_SHADOW = 2;
 
-/** How far the tooltip arrow reaches past the bubble. Half the diagonal of the 8 px square in controls.css */
+/** How far the tooltip arrow reaches past the bubble. Matches --arrow in controls.css */
 export const TOOLTIP_ARROW = 6;
 
 /** Width of the focus ring outside a focused form field (`.field-box`) */

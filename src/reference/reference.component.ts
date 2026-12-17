@@ -58,7 +58,7 @@ const PAGES = [
         id: 'colours',
         title: 'Colours',
         icon: 'colors',
-        intro: 'PlaceOS pink leads the actions. Navy-tinted neutrals define the surfaces.',
+        intro: 'Choose a primary colour for each theme. PlaceOS pink is the default.',
         group: 'Foundations',
     },
     {

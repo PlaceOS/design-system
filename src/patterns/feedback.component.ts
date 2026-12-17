@@ -1,9 +1,5 @@
 import { Component, computed, OnDestroy, signal } from '@angular/core';
-import {
-    MAX_TOASTS,
-    notify,
-    TOAST_DURATION_MS,
-} from '../common/notifications';
+import { MAX_TOASTS, notify, TOAST_DURATION_MS } from '../common/notifications';
 import { ProgressBarComponent } from '../controls/progress-bar.component';
 import { SpinnerComponent } from '../controls/spinner.component';
 import { IconComponent } from '../controls/icon.component';
@@ -56,7 +52,9 @@ export class FeedbackComponent implements OnDestroy {
     private readonly _preview = signal<View>('Ready');
     protected readonly refreshing = signal(false);
     protected readonly view = computed(() =>
-        this.refreshing() ? 'Loading' : this._preview(),
+        this.refreshing() && this._preview() !== 'Ready'
+            ? 'Loading'
+            : this._preview(),
     );
     protected readonly synced = signal(0);
     protected readonly syncing = signal(false);

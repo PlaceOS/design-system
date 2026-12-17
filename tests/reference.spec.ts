@@ -326,9 +326,13 @@ test('hovering the gap from a collapsed link keeps the tooltip open', async ({
     const rooms = page
         .getByRole('navigation', { name: 'North Tower' })
         .getByRole('link', { name: 'Rooms' });
+    await expect(
+        page.getByRole('navigation', { name: 'North Tower' }),
+    ).toHaveCSS('width', '72px');
     await rooms.hover();
     const tooltip = page.locator('.tooltip-panel');
     await expect(tooltip).toHaveText('Rooms');
+    await expect(tooltip).toHaveCSS('opacity', '1');
     const box = await tooltip.boundingBox();
     ok(box);
     await page.clock.pauseAt(new Date(Date.now() + 60000));

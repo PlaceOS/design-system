@@ -25,13 +25,16 @@
             (click)="refresh(refresh_button)"
         >
             @if (refreshing()) {
-                <app-spinner diameter="18" label="Refreshing rooms" />Cancel
+                <app-icon>close</app-icon>Cancel
             } @else {
                 <app-icon>refresh</app-icon>Refresh
             }
         </button>
     </header>
-    <div class="directory-body" [attr.aria-busy]="view() === 'Loading'">
+    <div
+        class="directory-body"
+        [attr.aria-busy]="refreshing() || view() === 'Loading'"
+    >
         @if (view() === 'Ready' || view() === 'Loading') {
             @for (room of rooms; track room.name) {
                 <div class="room">
@@ -74,27 +77,38 @@
             </div>
         }
     </div>
+    @if (refreshing()) {
+        <app-progress-bar
+            floating
+            mode="indeterminate"
+            label="Refreshing rooms"
+        />
+    }
     <footer class="row" role="status">
         @if (view() === 'Loading' && !refreshing()) {
             <app-spinner diameter="16" label="Loading rooms" />
         } @else {
             <app-icon>info</app-icon>
         }
-        @switch (view()) {
-            @case ('Ready') {
-                Choose a state to inspect it, or refresh to simulate a request.
-            }
-            @case ('Loading') {
-                Loading rooms… Skeletons keep the rows in place until the data
-                arrives.
-            }
-            @case ('Empty') {
-                No rooms yet. Explain why the list is empty and offer a first
-                action.
-            }
-            @case ('Error') {
-                The request failed. Keep the error near the affected content and
-                offer a way to retry.
+        @if (refreshing()) {
+            Refreshing rooms…
+        } @else {
+            @switch (view()) {
+                @case ('Ready') {
+                    Refresh to update the list.
+                }
+                @case ('Loading') {
+                    Loading rooms… Skeletons keep the rows in place until the
+                    data arrives.
+                }
+                @case ('Empty') {
+                    No rooms yet. Explain why the list is empty and offer a
+                    first action.
+                }
+                @case ('Error') {
+                    The request failed. Keep the error near the affected content
+                    and offer a way to retry.
+                }
             }
         }
     </footer>
